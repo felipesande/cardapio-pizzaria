@@ -1,0 +1,11 @@
+# Quebras de linha: todos os arquivos de texto ficam em LF, no repositório e
+# na pasta de trabalho, em qualquer sistema (Windows, Mac ou Linux).
+* text=auto eol=lf
+
+# Imagens são binárias: o Git nunca deve mexer nelas
+*.webp binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary

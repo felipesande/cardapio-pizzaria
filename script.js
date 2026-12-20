@@ -145,6 +145,70 @@ function criarChave(idItem, tamanho) {
     return `${idItem}|${tamanho || ''}`;
 }
 
+// Cartões meio a meio pelo id, com os sabores e tamanhos que cada um aceita,
+// ex.: cartoesMeioAMeio['meio-cat-pizzas-salgadas'] = { sabores: [...], tamanhos: ['P', 'M', 'G'] }
+const cartoesMeioAMeio = {};
+
+// true se o id é de um item do cardápio atual (hasOwnProperty evita que ids
+// como "constructor", vindos de dados salvos corrompidos, pareçam itens)
+function existeItem(idItem) {
+    return typeof idItem === 'string' && Object.prototype.hasOwnProperty.call(itensPorId, idItem);
+}
+
+// Linha do carrinho de um item comum, calculada a partir do cardápio atual
+// (nome e preço sempre atualizados). Devolve null se o item não existe mais
+// ou não tem esse tamanho.
+function montarItemComum(idItem, tamanho) {
+    if (!existeItem(idItem)) {
+        return null;
+    }
+
+    const item = itensPorId[idItem];
+    const tamanhos = tamanhosDoItem(item).map(function (opcao) {
+        return opcao.nome;
+    });
+    const valido = tamanhos.length > 0 ? tamanhos.indexOf(tamanho) !== -1 : tamanho === null;
+
+    if (!valido) {
+        return null;
+    }
+
+    return {
+        chave: criarChave(idItem, tamanho),
+        tipo: 'item',
+        ids: [idItem],
+        nome: item.nome,
+        tamanho: tamanho,
+        preco: precoDoItem(item, tamanho)
+    };
+}
+
+// Linha do carrinho de uma pizza meio a meio, calculada a partir do cardápio
+// atual. Os dois sabores precisam ser diferentes, estar no mesmo cartão meio a
+// meio e ter o tamanho; senão devolve null.
+function montarItemMeioAMeio(idSabor1, idSabor2, tamanho) {
+    const cartao = Object.keys(cartoesMeioAMeio).map(function (id) {
+        return cartoesMeioAMeio[id];
+    }).find(function (opcoes) {
+        return opcoes.sabores.indexOf(idSabor1) !== -1 && opcoes.sabores.indexOf(idSabor2) !== -1;
+    });
+
+    if (idSabor1 === idSabor2 || !cartao || cartao.tamanhos.indexOf(tamanho) === -1) {
+        return null;
+    }
+
+    const sabores = ordenarSabores(idSabor1, idSabor2);
+
+    return {
+        chave: criarChaveMeioAMeio(sabores, tamanho),
+        tipo: 'meio',
+        ids: sabores,
+        nome: `Meio ${itensPorId[sabores[0]].nome} / Meio ${itensPorId[sabores[1]].nome}`,
+        tamanho: tamanho,
+        preco: precoMeioAMeio(sabores[0], sabores[1], tamanho)
+    };
+}
+
 // Tamanhos que o meio a meio oferece: os que TODOS os sabores possíveis têm,
 // para qualquer combinação de sabores ter preço
 function tamanhosMeioAMeio(idsSabores) {
@@ -319,6 +383,12 @@ function montarCartaoMeioAMeio(idCategoria, idsDaCategoria) {
     }
 
     const idCartao = `meio-${idCategoria}`;
+    cartoesMeioAMeio[idCartao] = {
+        sabores: sabores,
+        tamanhos: tamanhos.map(function (tamanho) {
+            return tamanho.nome;
+        })
+    };
 
     const padrao = tamanhos.find(function (tamanho) {
         return tamanho.nome === TAMANHO_PADRAO;
@@ -431,6 +501,7 @@ const lista = document.getElementById('lista-carrinho');
 const vazio = document.getElementById('carrinho-vazio');
 const totalEl = document.getElementById('total');
 const resumoEl = document.getElementById('resumo-valores');
+const botaoLimpar = document.getElementById('limpar-pedido');
 const subtotalItensEl = document.getElementById('subtotal-itens');
 const rotuloTaxaEl = document.getElementById('rotulo-taxa');
 const taxaEl = document.getElementById('taxa-entrega');
@@ -507,17 +578,19 @@ document.querySelectorAll('.item.meio-a-meio').forEach(function (cartao) {
     });
 });
 
-// Põe um item no carrinho. Se já existe um com a mesma chave, só aumenta a
-// quantidade. Devolve o item do carrinho.
-function adicionarAoCarrinho(chave, nome, tamanho, preco) {
+// Põe no carrinho uma linha feita por montarItemComum() ou
+// montarItemMeioAMeio(). Se já existe uma com a mesma chave, só soma a
+// quantidade (1, se não for informada). Devolve o item do carrinho.
+function adicionarAoCarrinho(linha, quantidade) {
+    const somar = quantidade || 1;
     let itemDoCarrinho = carrinho.find(function (existente) {
-        return existente.chave === chave;
+        return existente.chave === linha.chave;
     });
 
     if (itemDoCarrinho) {
-        itemDoCarrinho.quantidade++;
+        itemDoCarrinho.quantidade += somar;
     } else {
-        itemDoCarrinho = { chave: chave, nome: nome, tamanho: tamanho, preco: preco, quantidade: 1 };
+        itemDoCarrinho = Object.assign({ quantidade: somar }, linha);
         carrinho.push(itemDoCarrinho);
     }
 
@@ -527,11 +600,7 @@ function adicionarAoCarrinho(chave, nome, tamanho, preco) {
 // "Adicionar" de um item comum: a mesma pizza em tamanhos diferentes vira
 // linhas separadas no carrinho
 function adicionarItem(cartao) {
-    const idItem = cartao.dataset.item;
-    const item = itensPorId[idItem];
-    const tamanho = tamanhoMarcado(cartao);
-
-    return adicionarAoCarrinho(criarChave(idItem, tamanho), item.nome, tamanho, precoDoItem(item, tamanho));
+    return adicionarAoCarrinho(montarItemComum(cartao.dataset.item, tamanhoMarcado(cartao)));
 }
 
 // "Adicionar" do meio a meio. Devolve null (e avisa) se faltar sabor.
@@ -547,11 +616,7 @@ function adicionarMeioAMeio(cartao) {
         return null;
     }
 
-    const tamanho = tamanhoMarcado(cartao);
-    const sabores = ordenarSabores(listas[0].value, listas[1].value);
-    const nome = `Meio ${itensPorId[sabores[0]].nome} / Meio ${itensPorId[sabores[1]].nome}`;
-
-    return adicionarAoCarrinho(criarChaveMeioAMeio(sabores, tamanho), nome, tamanho, precoMeioAMeio(sabores[0], sabores[1], tamanho));
+    return adicionarAoCarrinho(montarItemMeioAMeio(listas[0].value, listas[1].value, tamanhoMarcado(cartao)));
 }
 
 // O que acontece ao clicar em cada botão "Adicionar"
@@ -634,12 +699,16 @@ function atualizarCarrinho() {
     if (carrinho.length === 0) {
         vazio.style.display = 'block';
         resumoEl.hidden = true;
+        botaoLimpar.hidden = true;
         barra.style.display = 'none';
     } else {
         vazio.style.display = 'none';
         resumoEl.hidden = false;
+        botaoLimpar.hidden = false;
         barra.style.display = 'block';
     }
+
+    salvarPedido();
 }
 
 // ===== Entrega ou retirada =====
@@ -707,6 +776,159 @@ document.querySelectorAll('input[name="tipo-pedido"]').forEach(function (opcao) 
     opcao.addEventListener('change', atualizarEntrega);
 });
 campoBairro.addEventListener('change', atualizarCarrinho);
+
+// ===== Pedido salvo =====
+
+// O carrinho e os dados do cliente ficam guardados no localStorage, para não
+// se perderem ao fechar ou recarregar a página. O "-v1" é a versão do formato:
+// se um dia o formato mudar, troque para "-v2" e os dados antigos serão
+// simplesmente ignorados, sem quebrar nada.
+const CHAVE_ARMAZENAMENTO = 'cardapio-pizzaria-v1';
+const QUANTIDADE_MAXIMA_SALVA = 99;
+
+const campoNome = document.getElementById('nome-cliente');
+const campoEndereco = document.getElementById('endereco');
+const campoObservacoes = document.getElementById('observacoes');
+
+// Só salva depois de restaurar o que já estava guardado (senão o carrinho
+// ainda vazio apagaria o pedido salvo)
+let podeSalvar = false;
+
+// Formato salvo: só a identificação e a quantidade de cada item. Nome e preço
+// são recalculados do cardápio ao carregar.
+// { carrinho: [{ tipo: 'item', ids: ['item-calabresa'], tamanho: 'G', quantidade: 2 },
+//              { tipo: 'meio', ids: ['item-calabresa', 'item-portuguesa'], tamanho: 'G', quantidade: 1 }],
+//   cliente: { nome, tipo, bairro, endereco, pagamento, observacoes } }
+function salvarPedido() {
+    if (!podeSalvar) {
+        return;
+    }
+
+    const dados = {
+        carrinho: carrinho.map(function (item) {
+            return { tipo: item.tipo, ids: item.ids, tamanho: item.tamanho, quantidade: item.quantidade };
+        }),
+        cliente: {
+            nome: campoNome.value,
+            tipo: tipoDoPedido(),
+            bairro: campoBairro.value,
+            endereco: campoEndereco.value,
+            pagamento: campoPagamento.value,
+            observacoes: campoObservacoes.value
+        }
+    };
+
+    // Sem localStorage (ex.: navegação anônima em alguns navegadores) ou sem
+    // espaço: o site segue funcionando, só não salva
+    try {
+        localStorage.setItem(CHAVE_ARMAZENAMENTO, JSON.stringify(dados));
+    } catch (erro) {
+        // nada a fazer
+    }
+}
+
+// Lê o que está salvo. Devolve null se não houver nada, se o localStorage
+// não estiver disponível ou se os dados estiverem corrompidos.
+function lerPedidoSalvo() {
+    try {
+        const dados = JSON.parse(localStorage.getItem(CHAVE_ARMAZENAMENTO));
+        return dados && typeof dados === 'object' ? dados : null;
+    } catch (erro) {
+        return null;
+    }
+}
+
+// Põe um valor salvo num campo de texto, só se for texto mesmo
+function restaurarTexto(campo, valor) {
+    if (typeof valor === 'string') {
+        campo.value = valor;
+    }
+}
+
+// Escolhe uma opção de uma lista, só se ela existir (ex.: um bairro que saiu
+// de BAIRROS_ENTREGA é ignorado)
+function restaurarOpcao(lista, valor) {
+    const existe = Array.from(lista.options).some(function (opcao) {
+        return opcao.value === valor;
+    });
+
+    if (typeof valor === 'string' && existe) {
+        lista.value = valor;
+    }
+}
+
+// Refaz o carrinho e o formulário a partir do que estava salvo. Cada item é
+// recalculado do cardápio atual; o que não existe mais (ou veio estragado) é
+// descartado em silêncio.
+function restaurarPedido() {
+    const dados = lerPedidoSalvo();
+
+    if (dados && Array.isArray(dados.carrinho)) {
+        dados.carrinho.forEach(function (salvo) {
+            if (!salvo || !Array.isArray(salvo.ids)) {
+                return;
+            }
+
+            const quantidade = salvo.quantidade;
+            if (!Number.isInteger(quantidade) || quantidade < 1 || quantidade > QUANTIDADE_MAXIMA_SALVA) {
+                return;
+            }
+
+            const tamanho = typeof salvo.tamanho === 'string' ? salvo.tamanho : null;
+            let linha = null;
+
+            if (salvo.tipo === 'item' && salvo.ids.length === 1) {
+                linha = montarItemComum(salvo.ids[0], tamanho);
+            } else if (salvo.tipo === 'meio' && salvo.ids.length === 2) {
+                linha = montarItemMeioAMeio(salvo.ids[0], salvo.ids[1], tamanho);
+            }
+
+            if (linha) {
+                adicionarAoCarrinho(linha, quantidade);
+            }
+        });
+    }
+
+    const cliente = dados && dados.cliente;
+
+    if (cliente && typeof cliente === 'object') {
+        restaurarTexto(campoNome, cliente.nome);
+        restaurarTexto(campoEndereco, cliente.endereco);
+        restaurarTexto(campoObservacoes, cliente.observacoes);
+        restaurarOpcao(campoBairro, cliente.bairro);
+        restaurarOpcao(campoPagamento, cliente.pagamento);
+
+        const tipo = document.querySelector(`input[name="tipo-pedido"][value="${cliente.tipo === 'retirada' ? 'retirada' : 'entrega'}"]`);
+        if (cliente.tipo === 'entrega' || cliente.tipo === 'retirada') {
+            tipo.checked = true;
+        }
+    }
+
+    podeSalvar = true;
+}
+
+// Esvazia o carrinho (e o troco, que vale só para um pedido). Os dados do
+// cliente continuam salvos.
+function esvaziarCarrinho() {
+    carrinho.length = 0;
+    inputTroco.value = '';
+    atualizarCarrinho();
+}
+
+botaoLimpar.addEventListener('click', function () {
+    if (confirm('Limpar o pedido? Todos os itens do carrinho serão removidos. Seu nome, endereço e demais dados continuam preenchidos.')) {
+        esvaziarCarrinho();
+        mostrarAviso('Pedido limpo');
+        // O botão some; o foco vai para o título do carrinho
+        document.getElementById('titulo-carrinho').focus();
+    }
+});
+
+// Salva a cada alteração no formulário do cliente
+document.getElementById('dados-cliente').addEventListener('input', salvarPedido);
+document.getElementById('dados-cliente').addEventListener('change', salvarPedido);
+
+restaurarPedido();
 
 // ===== Página coerente ao carregar =====
 
@@ -820,15 +1042,13 @@ atualizarCategoriaAtiva();
 const botaoEnviar = document.getElementById('enviar-pedido');
 
 botaoEnviar.addEventListener('click', function () {
-    const campoNome = document.getElementById('nome-cliente');
-    const campoEndereco = document.getElementById('endereco');
     const nomeCliente = campoNome.value.trim();
     const endereco = campoEndereco.value.trim();
     const tipo = tipoDoPedido();
     const bairro = bairroEscolhido();
     const pagamento = campoPagamento.selectedOptions[0].textContent;
     const troco = campoPagamento.value === 'dinheiro' ? lerTroco() : null;
-    const observacoes = document.getElementById('observacoes').value.trim();
+    const observacoes = campoObservacoes.value.trim();
 
     // Fora do horário (e fora do modo demonstração) não envia
     if (envioBloqueado()) {
@@ -921,7 +1141,17 @@ botaoEnviar.addEventListener('click', function () {
 
     // Abre o WhatsApp com a mensagem pronta
     const link = `https://wa.me/${TELEFONE_PIZZARIA}?text=${encodeURIComponent(mensagem)}`;
-    window.open(link, '_blank');
+    const janela = window.open(link, '_blank');
+
+    // Pedido enviado: esvazia o carrinho, mas mantém os dados do cliente para
+    // o próximo pedido
+    esvaziarCarrinho();
+    mostrarAviso('Pedido enviado pelo WhatsApp ✓');
+
+    // Se o navegador bloqueou a nova aba, abre o WhatsApp nesta mesma
+    if (!janela) {
+        location.href = link;
+    }
 });
 
 // ===== Horário de funcionamento =====

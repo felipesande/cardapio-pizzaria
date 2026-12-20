@@ -67,12 +67,36 @@ function escaparHtml(texto) {
         .replace(/'/g, '&#39;');
 }
 
-// Monta as seções do cardápio a partir da lista e coloca antes do carrinho
+// Transforma "Pizzas doces" em "pizzas-doces", para usar como id da seção
+// e no link do menu (#pizzas-doces). Tira acentos e troca o resto por hífen.
+function criarId(texto, usados) {
+    let id = texto
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-|-$/g, '');
+
+    // Garante um id válido e diferente dos outros, mesmo com nomes repetidos
+    if (id === '' || usados.includes(id)) {
+        id = `categoria-${usados.length + 1}`;
+    }
+
+    usados.push(id);
+    return id;
+}
+
+// Monta as seções do cardápio e o menu de categorias a partir da lista
 function montarCardapio() {
     let html = '';
+    let links = '';
+    const idsUsados = [];
 
     cardapio.forEach(function (secao) {
-        html += `<section><h2>${escaparHtml(secao.categoria)}</h2>`;
+        const id = criarId(secao.categoria, idsUsados);
+
+        links += `<a href="#${id}">${escaparHtml(secao.categoria)}</a>`;
+        html += `<section id="${id}" class="categoria"><h2>${escaparHtml(secao.categoria)}</h2>`;
 
         secao.itens.forEach(function (item) {
             html += `
@@ -90,6 +114,7 @@ function montarCardapio() {
     });
 
     document.getElementById('carrinho').insertAdjacentHTML('beforebegin', html);
+    document.getElementById('menu-categorias').innerHTML = links;
 }
 
 // Precisa vir antes de procurar os botões "Adicionar", que são criados aqui
@@ -193,6 +218,97 @@ function atualizarCarrinho() {
         barra.style.display = 'block';
     }
 }
+
+// ===== Menu de categorias =====
+
+const topoFixo = document.getElementById('topo-fixo');
+const menuCategorias = document.getElementById('menu-categorias');
+const linksMenu = menuCategorias.querySelectorAll('a');
+const secoesCategoria = document.querySelectorAll('section.categoria');
+const secaoCarrinho = document.getElementById('carrinho');
+
+// Id da categoria destacada no menu agora (null = nenhuma)
+let categoriaAtiva = null;
+
+// Mede a altura do menu fixo e passa para o CSS (--altura-menu), para que
+// o título da seção não fique escondido atrás do menu ao pular para ela
+function medirMenu() {
+    document.documentElement.style.setProperty('--altura-menu', `${topoFixo.offsetHeight}px`);
+}
+
+// No celular o menu pode ser mais largo que a tela: rola ele para o lado
+// até o link aparecer inteiro (sem mexer na rolagem da página)
+function mostrarLinkNoMenu(link) {
+    const menu = menuCategorias.getBoundingClientRect();
+    const posicao = link.getBoundingClientRect();
+
+    if (posicao.left < menu.left) {
+        menuCategorias.scrollLeft -= menu.left - posicao.left + 20;
+    } else if (posicao.right > menu.right) {
+        menuCategorias.scrollLeft += posicao.right - menu.right + 20;
+    }
+}
+
+// A categoria visível é a última cujo topo já chegou logo abaixo do menu.
+// Quando a tela chega ao carrinho, nenhuma categoria fica destacada.
+function atualizarCategoriaAtiva() {
+    const linha = topoFixo.getBoundingClientRect().bottom + 40;
+    let novaAtiva = null;
+
+    secoesCategoria.forEach(function (secao) {
+        if (secao.getBoundingClientRect().top <= linha) {
+            novaAtiva = secao.id;
+        }
+    });
+
+    if (secaoCarrinho.getBoundingClientRect().top <= linha) {
+        novaAtiva = null;
+    }
+
+    // Só mexe no menu quando a categoria muda
+    if (novaAtiva === categoriaAtiva) {
+        return;
+    }
+
+    categoriaAtiva = novaAtiva;
+
+    linksMenu.forEach(function (link) {
+        if (link.getAttribute('href') === `#${categoriaAtiva}`) {
+            link.classList.add('ativa');
+            link.setAttribute('aria-current', 'true');
+            mostrarLinkNoMenu(link);
+        } else {
+            link.classList.remove('ativa');
+            link.removeAttribute('aria-current');
+        }
+    });
+}
+
+// Ao rolar, atualiza o destaque no máximo uma vez por quadro da tela
+let atualizacaoAgendada = false;
+
+window.addEventListener('scroll', function () {
+    if (atualizacaoAgendada) {
+        return;
+    }
+
+    atualizacaoAgendada = true;
+    requestAnimationFrame(function () {
+        atualizacaoAgendada = false;
+        atualizarCategoriaAtiva();
+    });
+}, { passive: true });
+
+// Se a tela mudar de tamanho (ex.: girar o celular), mede o menu de novo
+window.addEventListener('resize', function () {
+    medirMenu();
+    atualizarCategoriaAtiva();
+});
+
+medirMenu();
+atualizarCategoriaAtiva();
+
+// ===== Envio do pedido =====
 
 const botaoEnviar = document.getElementById('enviar-pedido');
 

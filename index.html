@@ -12,6 +12,14 @@
         <p>Pizzas artesanais no forno a lenha</p>
     </header>
 
+    <!-- Fica preso no topo ao rolar: menu de categorias (gerado pelo script.js) e, logo abaixo, o aviso de item adicionado -->
+    <div id="topo-fixo">
+        <nav id="menu-categorias" aria-label="Categorias do cardápio"></nav>
+
+        <!-- role="status" faz leitores de tela anunciarem o texto do aviso -->
+        <div id="aviso" role="status" aria-live="polite"></div>
+    </div>
+
     <main>
         <!-- As seções do cardápio são geradas pelo script.js a partir da lista "cardapio" -->
 
@@ -49,9 +57,6 @@
     <a href="#carrinho" id="barra-carrinho">
         Ver pedido (<span id="qtd">0</span>) · <span id="total-barra">R$ 0,00</span>
     </a>
-
-    <!-- Aviso rápido mostrado ao adicionar um item. role="status" faz leitores de tela anunciarem o texto. -->
-    <div id="aviso" role="status" aria-live="polite"></div>
 
     <script src="script.js"></script>
 </body>

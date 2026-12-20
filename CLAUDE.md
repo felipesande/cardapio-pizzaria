@@ -11,11 +11,11 @@ Repositório: https://github.com/felipesande/cardapio-pizzaria (branch `main`)
 
 Site estático em HTML, CSS e JavaScript puro, sem frameworks, sem build e sem dependências. Para testar, basta abrir o `index.html` no navegador.
 
-- `index.html`: estrutura fixa da página (cabeçalho, carrinho, formulário do cliente com nome, endereço, forma de pagamento e observações, rodapé, barra "Ver pedido" e o `#aviso` de item adicionado). Os itens do cardápio **não** ficam escritos aqui.
+- `index.html`: estrutura fixa da página (cabeçalho, `#topo-fixo` com o menu de categorias e o `#aviso`, carrinho, formulário do cliente com nome, endereço, forma de pagamento e observações, rodapé e barra "Ver pedido"). Os itens do cardápio e os links do menu **não** ficam escritos aqui.
 - `script.js`, nesta ordem:
   - **Configurações:** a constante `TELEFONE_PIZZARIA` e a lista `cardapio`. É aqui que se muda o número e os itens.
   - **Pedido:** a lista `carrinho` e as funções `formatarPreco()`, `calcularSubtotal()` e `calcularTotal()`. O total é calculado só em `calcularTotal()`, usada tanto no carrinho quanto na mensagem do WhatsApp; não some os itens em outro lugar.
-  - Montagem do cardápio (`escaparHtml()` e `montarCardapio()`), o aviso (`mostrarAviso()`), a lógica do carrinho (adicionar, remover uma unidade, barra fixa) e a montagem da mensagem enviada via `https://wa.me/`.
+  - Montagem do cardápio e do menu de categorias (`escaparHtml()`, `criarId()` e `montarCardapio()`), o aviso (`mostrarAviso()`), a lógica do carrinho (adicionar, remover uma unidade, barra fixa), o **Menu de categorias** (destaque da categoria visível) e o **Envio do pedido** (mensagem enviada via `https://wa.me/`).
 - `style.css`: layout responsivo, pensado primeiro para celular.
 - `README.md`: descrição pública do projeto.
 
@@ -23,7 +23,9 @@ Site estático em HTML, CSS e JavaScript puro, sem frameworks, sem build e sem d
 
 - Textos da interface, nomes de variáveis e funções e comentários em português.
 - Preços formatados em reais com `toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })`.
-- Ao clicar em "Adicionar", `mostrarAviso()` exibe "Nome no pedido ✓" no topo da tela por 2 segundos. Há um único `#aviso`: cliques seguidos só trocam o texto e reiniciam a contagem. Ele fica no topo para não ser coberto pela barra "Ver pedido", que fica embaixo.
+- **Menu de categorias:** fica em `#topo-fixo`, que gruda no topo ao rolar (`position: sticky`). Tem um link por categoria, gerado por `montarCardapio()`; cada seção recebe um id a partir do nome (`criarId()`, ex.: `#pizzas-doces`). A categoria visível recebe a classe `ativa`. No celular, se os links não couberem, o menu rola para o lado.
+- **Títulos sob o menu:** o script mede a altura do menu em `--altura-menu`, e o CSS usa essa medida no `scroll-margin-top` das seções, para o título não ficar escondido ao clicar num link do menu ou em "Ver pedido".
+- **Aviso:** ao clicar em "Adicionar", `mostrarAviso()` exibe "Nome no pedido ✓" por 2 segundos. Há um único `#aviso`: cliques seguidos só trocam o texto e reiniciam a contagem. Ele fica dentro do `#topo-fixo`, posicionado logo abaixo do menu, então acompanha o menu e nunca fica coberto por ele nem pela barra "Ver pedido". Não o tire de dentro do `#topo-fixo`.
 
 ## Como mudar o cardápio
 
@@ -33,7 +35,7 @@ Edite só a lista `cardapio`, no início do `script.js`. Não escreva itens à m
   ```js
   { nome: 'Quatro Queijos', descricao: 'Mussarela, provolone, parmesão e gorgonzola', preco: 54 }
   ```
-- **Nova categoria:** acrescente um objeto `{ categoria: 'Nome', itens: [ ... ] }` na lista. As categorias aparecem na página na mesma ordem da lista.
+- **Nova categoria:** acrescente um objeto `{ categoria: 'Nome', itens: [ ... ] }` na lista. As categorias aparecem na página e no menu fixo na mesma ordem da lista; o link do menu é criado sozinho.
 - Preço exibido, botão "Adicionar" e carrinho são gerados automaticamente: não há mais nada a alterar.
 - Nomes, descrições e categorias podem ter qualquer caractere (aspas, `<`, `>`, `&`): a função `escaparHtml()` faz com que apareçam como foram escritos. Todo texto do cardápio inserido via HTML deve passar por ela.
 - `montarCardapio()` precisa ser chamada antes de o script procurar os botões `.item button`; mantenha essa ordem.

@@ -162,10 +162,55 @@ html {
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
 }
 
-/* Aviso "item adicionado": fica no topo da tela, longe da barra "Ver pedido" */
+/* Bloco preso no topo ao rolar: menu de categorias + aviso */
+#topo-fixo {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: white;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+}
+
+/* Menu de categorias: se os links não couberem, rola para o lado */
+#menu-categorias {
+    display: flex;
+    gap: 8px;
+    max-width: 700px;
+    margin: 0 auto;
+    padding: 10px 20px;
+    overflow-x: auto;
+    scrollbar-width: thin;
+}
+
+#menu-categorias a {
+    flex-shrink: 0;
+    white-space: nowrap;
+    text-decoration: none;
+    color: #b3261e;
+    border: 1px solid #b3261e;
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 0.9rem;
+    font-weight: bold;
+}
+
+/* Categoria que está visível na tela agora */
+#menu-categorias a.ativa {
+    background: #b3261e;
+    color: white;
+}
+
+/* Ao pular para uma seção (menu ou barra "Ver pedido"), deixa espaço
+   para o menu fixo não cobrir o título. --altura-menu é medida pelo script.js. */
+main section {
+    scroll-margin-top: calc(var(--altura-menu, 54px) + 12px);
+}
+
+/* Aviso "item adicionado": fica logo abaixo do menu fixo, acompanhando ele,
+   e longe da barra "Ver pedido" */
 #aviso {
-    position: fixed;
-    top: 16px;
+    position: absolute;
+    top: calc(100% + 8px);
     left: 50%;
     transform: translate(-50%, -8px);
     width: max-content;

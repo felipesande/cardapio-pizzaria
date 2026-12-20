@@ -10,6 +10,8 @@
     <header>
         <h1>Pizzaria Forno da Vila</h1>
         <p>Pizzas artesanais no forno a lenha</p>
+        <!-- Selo "Aberto agora · fecha às 23h" / "Fechado · abre terça às 18h" (script.js) -->
+        <p id="status-funcionamento" class="selo-status"></p>
     </header>
 
     <!-- Fica preso no topo ao rolar: menu de categorias (gerado pelo script.js) e, logo abaixo, o aviso de item adicionado -->
@@ -62,22 +64,34 @@
                 </div>
 
                 <label for="pagamento">Forma de pagamento</label>
+                <!-- O texto do cartão muda para "Cartão na retirada" na retirada (script.js) -->
                 <select id="pagamento">
-                    <option value="Pix">Pix</option>
-                    <option value="Cartão na entrega">Cartão na entrega</option>
-                    <option value="Dinheiro">Dinheiro</option>
+                    <option value="pix">Pix</option>
+                    <option value="cartao">Cartão na entrega</option>
+                    <option value="dinheiro">Dinheiro</option>
                 </select>
 
-                <label for="observacoes">Observações (opcional)</label>
-                <textarea id="observacoes" placeholder="Ex.: sem cebola, troco para R$ 100"></textarea>
+                <!-- Só aparece com pagamento em dinheiro -->
+                <div id="campo-troco" hidden>
+                    <label for="troco">Troco para quanto? (opcional)</label>
+                    <input type="text" id="troco" inputmode="decimal" placeholder="Ex.: 100">
+                </div>
 
-                <button id="enviar-pedido">Enviar pedido pelo WhatsApp</button>
+                <label for="observacoes">Observações (opcional)</label>
+                <textarea id="observacoes" placeholder="Ex.: sem cebola, bem assada"></textarea>
+
+                <!-- Fora do horário: explica por que o envio está desativado (ou, no
+                     modo demonstração, que ele foi liberado) -->
+                <p id="aviso-envio" role="status" hidden></p>
+
+                <button id="enviar-pedido" aria-describedby="aviso-envio">Enviar pedido pelo WhatsApp</button>
             </div>
         </section>
     </main>
 
     <footer>
-        <p>Aberto de terça a domingo, das 18h às 23h</p>
+        <!-- Gerado pelo script.js a partir de HORARIO_FUNCIONAMENTO -->
+        <p id="horario-rodape"></p>
     </footer>
 
     <a href="#carrinho" id="barra-carrinho">

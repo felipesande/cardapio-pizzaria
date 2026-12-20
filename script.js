@@ -3,6 +3,31 @@
 // Número da pizzaria: 55 (Brasil) + DDD + número, só dígitos
 const TELEFONE_PIZZARIA = '5511999999999';
 
+// Horário de funcionamento, um item por dia, de domingo a sábado (nesta ordem).
+// - Dia aberto: "abre" e "fecha" no formato 'HH:MM'. Se "fecha" for menor ou
+//   igual a "abre", o horário passa da meia-noite (ex.: abre '18:00', fecha
+//   '00:30' = fecha 0h30 do dia seguinte).
+// - Dia fechado: fechado: true.
+const HORARIO_FUNCIONAMENTO = [
+    { dia: 'domingo', abre: '18:00', fecha: '23:00' },
+    { dia: 'segunda', fechado: true },
+    { dia: 'terça', abre: '18:00', fecha: '23:00' },
+    { dia: 'quarta', abre: '18:00', fecha: '23:00' },
+    { dia: 'quinta', abre: '18:00', fecha: '23:00' },
+    { dia: 'sexta', abre: '18:00', fecha: '23:00' },
+    { dia: 'sábado', abre: '18:00', fecha: '23:00' }
+];
+
+// Fuso usado para saber se está aberto (não depende do fuso do aparelho do
+// cliente) e o nome dele mostrado no rodapé
+const FUSO_HORARIO = 'America/Sao_Paulo';
+const NOME_DO_FUSO = 'horário de Brasília';
+
+// true = projeto de demonstração: o status aparece normalmente, mas o envio
+// pelo WhatsApp não é bloqueado fora do horário (com um aviso discreto).
+// false = fora do horário o botão de enviar fica desativado.
+const MODO_DEMONSTRACAO = true;
+
 // Tamanhos das pizzas, na ordem em que aparecem nos botões.
 // "nome" é a letra mostrada no botão, no carrinho e no WhatsApp;
 // "descricao" é o texto curto que aparece embaixo da letra.
@@ -633,11 +658,48 @@ function montarBairros() {
     campoBairro.innerHTML = opcoes;
 }
 
-// Mostra bairro e endereço só na entrega, e atualiza taxa e total
+// Mostra bairro e endereço só na entrega, e atualiza taxa, total e o texto
+// da opção de cartão
 function atualizarEntrega() {
     camposEntrega.hidden = tipoDoPedido() !== 'entrega';
+    atualizarPagamento();
     atualizarCarrinho();
 }
+
+// ===== Forma de pagamento =====
+
+const campoPagamento = document.getElementById('pagamento');
+const campoTroco = document.getElementById('campo-troco');
+const inputTroco = document.getElementById('troco');
+
+// "Cartão na entrega" ou "Cartão na retirada", conforme o tipo do pedido, e o
+// campo "Troco para quanto?" só quando o pagamento é em dinheiro
+function atualizarPagamento() {
+    const opcaoCartao = campoPagamento.querySelector('option[value="cartao"]');
+    opcaoCartao.textContent = tipoDoPedido() === 'retirada' ? 'Cartão na retirada' : 'Cartão na entrega';
+
+    campoTroco.hidden = campoPagamento.value !== 'dinheiro';
+}
+
+// Lê o valor do troco como número. Aceita "100", "100,50", "R$ 100" e
+// "1.000,00". Devolve null se o campo estiver vazio e NaN se não for um valor.
+function lerTroco() {
+    let texto = inputTroco.value.replace(/R\$/i, '').replace(/\s/g, '');
+
+    if (texto === '') {
+        return null;
+    }
+
+    if (texto.includes(',')) {
+        texto = texto.replace(/\./g, '').replace(',', '.');
+    } else if (/^\d{1,3}(\.\d{3})+$/.test(texto)) {
+        texto = texto.replace(/\./g, '');
+    }
+
+    return /^\d+(\.\d{1,2})?$/.test(texto) ? Number(texto) : NaN;
+}
+
+campoPagamento.addEventListener('change', atualizarPagamento);
 
 montarBairros();
 
@@ -648,9 +710,10 @@ campoBairro.addEventListener('change', atualizarCarrinho);
 
 // ===== Página coerente ao carregar =====
 
-// Alguns navegadores lembram tamanhos, sabores, entrega/retirada e bairro ao
-// recarregar a página ou voltar a ela. Esta função faz preços, opções
-// desativadas, campos de entrega e totais refletirem o que está marcado.
+// Alguns navegadores lembram tamanhos, sabores, entrega/retirada, bairro e
+// pagamento ao recarregar a página ou voltar a ela. Esta função faz preços,
+// opções desativadas, campos de entrega e pagamento e totais refletirem o que
+// está marcado.
 function sincronizarTela() {
     document.querySelectorAll('.item.com-tamanhos').forEach(atualizarPrecoDoCartao);
     document.querySelectorAll('.item.meio-a-meio').forEach(atualizarMeioAMeio);
@@ -763,8 +826,15 @@ botaoEnviar.addEventListener('click', function () {
     const endereco = campoEndereco.value.trim();
     const tipo = tipoDoPedido();
     const bairro = bairroEscolhido();
-    const pagamento = document.getElementById('pagamento').value;
+    const pagamento = campoPagamento.selectedOptions[0].textContent;
+    const troco = campoPagamento.value === 'dinheiro' ? lerTroco() : null;
     const observacoes = document.getElementById('observacoes').value.trim();
+
+    // Fora do horário (e fora do modo demonstração) não envia
+    if (envioBloqueado()) {
+        alert(textoEnvioBloqueado());
+        return;
+    }
 
     // Validações: não deixa enviar pedido incompleto
     if (carrinho.length === 0) {
@@ -802,6 +872,19 @@ botaoEnviar.addEventListener('click', function () {
         return;
     }
 
+    // Troco (opcional): se preenchido, precisa ser um valor maior que o total
+    if (troco !== null && isNaN(troco)) {
+        alert('O valor do troco não foi entendido. Escreva só o valor, por exemplo: 100 ou 100,50.');
+        inputTroco.focus();
+        return;
+    }
+
+    if (troco !== null && troco <= calcularTotal()) {
+        alert(`O troco precisa ser para um valor maior que o total do pedido (${formatarPreco(calcularTotal())}). Se não precisar de troco, deixe o campo vazio.`);
+        inputTroco.focus();
+        return;
+    }
+
     // Monta o texto da mensagem
     let mensagem = '*Novo pedido - Pizzaria Forno da Vila*\n\n';
 
@@ -828,6 +911,10 @@ botaoEnviar.addEventListener('click', function () {
 
     mensagem += `Pagamento: ${pagamento}`;
 
+    if (troco !== null) {
+        mensagem += `\nTroco para: ${formatarPreco(troco)}`;
+    }
+
     if (observacoes !== '') {
         mensagem += `\nObservações: ${observacoes}`;
     }
@@ -835,4 +922,234 @@ botaoEnviar.addEventListener('click', function () {
     // Abre o WhatsApp com a mensagem pronta
     const link = `https://wa.me/${TELEFONE_PIZZARIA}?text=${encodeURIComponent(mensagem)}`;
     window.open(link, '_blank');
+});
+
+// ===== Horário de funcionamento =====
+
+const MINUTOS_NO_DIA = 24 * 60;
+const MINUTOS_NA_SEMANA = 7 * MINUTOS_NO_DIA;
+
+// Simulação de horário, só para testes: ?simular=2026-12-22T19:30 na URL faz
+// a página agir como se fosse essa hora (no FUSO_HORARIO), e o relógio segue
+// andando a partir dela
+const simulacao = lerSimulacao();
+const inicioDaPagina = Date.now();
+
+function lerSimulacao() {
+    const valor = new URLSearchParams(location.search).get('simular');
+    const partes = valor && valor.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/);
+
+    if (!partes) {
+        if (valor) {
+            console.warn('simular: use o formato AAAA-MM-DDTHH:MM, ex.: ?simular=2026-12-22T19:30');
+        }
+        return null;
+    }
+
+    return Date.UTC(partes[1], partes[2] - 1, partes[3], partes[4], partes[5]);
+}
+
+// Dia da semana (0 = domingo) e minutos desde a meia-noite, agora, no
+// FUSO_HORARIO. A data é montada "como se fosse UTC" só para ler os campos.
+function agoraNoFuso() {
+    let data;
+
+    if (simulacao !== null) {
+        data = new Date(simulacao + (Date.now() - inicioDaPagina));
+    } else {
+        const partes = {};
+        new Intl.DateTimeFormat('en-US', {
+            timeZone: FUSO_HORARIO,
+            year: 'numeric', month: '2-digit', day: '2-digit',
+            hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+        }).formatToParts(new Date()).forEach(function (parte) {
+            partes[parte.type] = Number(parte.value);
+        });
+        data = new Date(Date.UTC(partes.year, partes.month - 1, partes.day, partes.hour, partes.minute));
+    }
+
+    return { diaDaSemana: data.getUTCDay(), minutos: data.getUTCHours() * 60 + data.getUTCMinutes() };
+}
+
+// '18:00' -> 1080 (minutos desde a meia-noite)
+function paraMinutos(hora) {
+    const [h, m] = hora.split(':').map(Number);
+    return h * 60 + m;
+}
+
+// '18:00' -> '18h'; '00:30' -> '00h30'
+function formatarHora(hora) {
+    const [h, m] = hora.split(':');
+    return m === '00' ? `${h}h` : `${h}h${m}`;
+}
+
+// Períodos de funcionamento em "minutos desde domingo 0h". Um período que
+// passa da meia-noite termina no dia seguinte.
+function periodosDaSemana() {
+    const periodos = [];
+
+    HORARIO_FUNCIONAMENTO.forEach(function (dia, indice) {
+        if (dia.fechado) {
+            return;
+        }
+
+        const inicio = indice * MINUTOS_NO_DIA + paraMinutos(dia.abre);
+        let fim = indice * MINUTOS_NO_DIA + paraMinutos(dia.fecha);
+
+        if (fim <= inicio) {
+            fim += MINUTOS_NO_DIA;
+        }
+
+        periodos.push({ inicio: inicio, fim: fim, dia: indice });
+    });
+
+    return periodos;
+}
+
+// Situação agora: { aberto, fecha } se aberto, ou { aberto: false, abre, diaQueAbre, hoje }
+function situacaoAgora() {
+    const agora = agoraNoFuso();
+    const minutoDaSemana = agora.diaDaSemana * MINUTOS_NO_DIA + agora.minutos;
+    const periodos = periodosDaSemana();
+
+    // O sábado que passa da meia-noite termina no domingo: testa também
+    // "uma semana depois"
+    const aberto = periodos.find(function (periodo) {
+        return [minutoDaSemana, minutoDaSemana + MINUTOS_NA_SEMANA].some(function (minuto) {
+            return minuto >= periodo.inicio && minuto < periodo.fim;
+        });
+    });
+
+    if (aberto) {
+        return { aberto: true, fecha: HORARIO_FUNCIONAMENTO[aberto.dia].fecha };
+    }
+
+    // Próxima abertura: o primeiro início depois de agora (nesta semana ou na próxima)
+    let proximo = null;
+    periodos.forEach(function (periodo) {
+        [periodo.inicio, periodo.inicio + MINUTOS_NA_SEMANA].forEach(function (inicio) {
+            if (inicio > minutoDaSemana && (proximo === null || inicio < proximo.inicio)) {
+                proximo = { inicio: inicio, dia: periodo.dia };
+            }
+        });
+    });
+
+    if (!proximo) {
+        return { aberto: false, abre: null };
+    }
+
+    return {
+        aberto: false,
+        abre: HORARIO_FUNCIONAMENTO[proximo.dia].abre,
+        diaQueAbre: HORARIO_FUNCIONAMENTO[proximo.dia].dia,
+        hoje: proximo.inicio - minutoDaSemana < MINUTOS_NO_DIA && proximo.dia === agora.diaDaSemana
+    };
+}
+
+// "Aberto agora · fecha às 23h" ou "Fechado · abre terça às 18h"
+function textoDaSituacao(situacao) {
+    if (situacao.aberto) {
+        return `Aberto agora · fecha às ${formatarHora(situacao.fecha)}`;
+    }
+
+    if (!situacao.abre) {
+        return 'Fechado';
+    }
+
+    const quando = situacao.hoje ? 'hoje' : situacao.diaQueAbre;
+    return `Fechado · abre ${quando} às ${formatarHora(situacao.abre)}`;
+}
+
+// Envio bloqueado = fora do horário e fora do modo demonstração
+function envioBloqueado() {
+    return !MODO_DEMONSTRACAO && !situacaoAgora().aberto;
+}
+
+function textoEnvioBloqueado() {
+    const situacao = situacaoAgora();
+    const quando = situacao.abre
+        ? ` Você já pode montar o pedido e enviar quando abrirmos: ${situacao.hoje ? 'hoje' : situacao.diaQueAbre} às ${formatarHora(situacao.abre)}.`
+        : '';
+
+    return `Estamos fechados agora, por isso o envio está desativado.${quando}`;
+}
+
+// Texto do rodapé, montado a partir de HORARIO_FUNCIONAMENTO. Junta dias
+// seguidos com o mesmo horário (de segunda a domingo) e mostra primeiro os
+// dias abertos: "Terça a domingo, das 18h às 23h · Segunda: fechado (horário de Brasília)"
+function textoDoRodape() {
+    const ordem = [1, 2, 3, 4, 5, 6, 0];
+    const grupos = [];
+
+    ordem.forEach(function (indice) {
+        const dia = HORARIO_FUNCIONAMENTO[indice];
+        const chave = dia.fechado ? 'fechado' : `${dia.abre}-${dia.fecha}`;
+        const ultimo = grupos[grupos.length - 1];
+
+        if (ultimo && ultimo.chave === chave) {
+            ultimo.dias.push(dia.dia);
+        } else {
+            grupos.push({ chave: chave, dias: [dia.dia], horario: dia });
+        }
+    });
+
+    // Dias abertos primeiro, fechados no fim
+    const ordenados = grupos.filter(function (grupo) {
+        return !grupo.horario.fechado;
+    }).concat(grupos.filter(function (grupo) {
+        return grupo.horario.fechado;
+    }));
+
+    const partes = ordenados.map(function (grupo) {
+        const dias = grupo.dias.length === 1 ? grupo.dias[0]
+            : grupo.dias.length === 2 ? `${grupo.dias[0]} e ${grupo.dias[1]}`
+            : `${grupo.dias[0]} a ${grupo.dias[grupo.dias.length - 1]}`;
+        const texto = grupo.horario.fechado
+            ? `${dias}: fechado`
+            : `${dias}, das ${formatarHora(grupo.horario.abre)} às ${formatarHora(grupo.horario.fecha)}`;
+
+        return texto.charAt(0).toUpperCase() + texto.slice(1);
+    });
+
+    return `${partes.join(' · ')} (${NOME_DO_FUSO})`;
+}
+
+const seloStatus = document.getElementById('status-funcionamento');
+const avisoEnvio = document.getElementById('aviso-envio');
+
+// Atualiza selo, botão de enviar e aviso junto ao botão
+function atualizarFuncionamento() {
+    const situacao = situacaoAgora();
+
+    seloStatus.textContent = textoDaSituacao(situacao) + (simulacao !== null ? ' (simulado)' : '');
+    seloStatus.classList.toggle('aberto', situacao.aberto);
+    seloStatus.classList.toggle('fechado', !situacao.aberto);
+
+    const bloqueado = envioBloqueado();
+    botaoEnviar.disabled = bloqueado;
+
+    if (bloqueado) {
+        avisoEnvio.textContent = textoEnvioBloqueado();
+        avisoEnvio.className = 'bloqueado';
+        avisoEnvio.hidden = false;
+    } else if (MODO_DEMONSTRACAO && !situacao.aberto) {
+        avisoEnvio.textContent = 'Projeto de demonstração: pedidos liberados fora do horário.';
+        avisoEnvio.className = 'demonstracao';
+        avisoEnvio.hidden = false;
+    } else {
+        avisoEnvio.hidden = true;
+    }
+}
+
+document.getElementById('horario-rodape').textContent = textoDoRodape();
+atualizarFuncionamento();
+
+// Confere de novo a cada 30 segundos e quando o cliente volta para a aba,
+// sem precisar recarregar a página
+setInterval(atualizarFuncionamento, 30 * 1000);
+window.addEventListener('pageshow', atualizarFuncionamento);
+document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) {
+        atualizarFuncionamento();
+    }
 });

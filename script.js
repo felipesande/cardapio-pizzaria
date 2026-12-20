@@ -3,23 +3,37 @@
 // Número da pizzaria: 55 (Brasil) + DDD + número, só dígitos
 const TELEFONE_PIZZARIA = '5511999999999';
 
+// Tamanhos das pizzas, na ordem em que aparecem nos botões.
+// "nome" é a letra mostrada no botão, no carrinho e no WhatsApp;
+// "descricao" é o texto curto que aparece embaixo da letra.
+const TAMANHOS = [
+    { nome: 'P', descricao: '4 fatias' },
+    { nome: 'M', descricao: '6 fatias' },
+    { nome: 'G', descricao: '8 fatias' }
+];
+
+// Tamanho que já vem selecionado no cartão
+const TAMANHO_PADRAO = 'M';
+
 // Cardápio: cada categoria vira uma seção, e cada item vira um cartão.
-// Para mudar o cardápio, basta editar esta lista. O preço é um número em reais.
+// Para mudar o cardápio, basta editar esta lista. Preços são números em reais.
+// - Item com tamanhos (pizzas): use "precos", com um preço por tamanho.
+// - Item sem tamanho (bebidas): use "preco", com um preço só.
 // "imagem" é opcional: caminho de uma foto WebP de 600x400 na pasta imagens.
 const cardapio = [
     {
         categoria: 'Pizzas salgadas',
         itens: [
-            { nome: 'Margherita', descricao: 'Molho de tomate, mussarela, tomate e manjericão fresco', preco: 45, imagem: 'imagens/margherita.webp' },
-            { nome: 'Calabresa', descricao: 'Molho de tomate, mussarela, calabresa e cebola', preco: 48, imagem: 'imagens/calabresa.webp' },
-            { nome: 'Portuguesa', descricao: 'Mussarela, presunto, ovo, cebola, ervilha e azeitona', preco: 52, imagem: 'imagens/portuguesa.webp' },
-            { nome: 'Frango com Catupiry', descricao: 'Molho de tomate, mussarela, frango e catupiry', preco: 56, imagem: 'imagens/frango-com-catupiry.webp' }
+            { nome: 'Margherita', descricao: 'Molho de tomate, mussarela, tomate e manjericão fresco', precos: { P: 36, M: 45, G: 56 }, imagem: 'imagens/margherita.webp' },
+            { nome: 'Calabresa', descricao: 'Molho de tomate, mussarela, calabresa e cebola', precos: { P: 38, M: 48, G: 60 }, imagem: 'imagens/calabresa.webp' },
+            { nome: 'Portuguesa', descricao: 'Mussarela, presunto, ovo, cebola, ervilha e azeitona', precos: { P: 42, M: 52, G: 65 }, imagem: 'imagens/portuguesa.webp' },
+            { nome: 'Frango com Catupiry', descricao: 'Molho de tomate, mussarela, frango e catupiry', precos: { P: 45, M: 56, G: 70 }, imagem: 'imagens/frango-com-catupiry.webp' }
         ]
     },
     {
         categoria: 'Pizzas doces',
         itens: [
-            { nome: 'Chocolate com morango', descricao: 'Chocolate ao leite e morangos frescos', preco: 50, imagem: 'imagens/chocolate-com-morango.webp' }
+            { nome: 'Chocolate com morango', descricao: 'Chocolate ao leite e morangos frescos', precos: { P: 40, M: 50, G: 62 }, imagem: 'imagens/chocolate-com-morango.webp' }
         ]
     },
     {
@@ -34,11 +48,64 @@ const cardapio = [
 // ===== Pedido =====
 
 // Lista de itens do pedido. Começa vazia.
+// Cada item: { chave, nome, tamanho, preco, quantidade }. "tamanho" é null
+// para itens sem tamanho. "chave" identifica o item + tamanho (ver criarChave).
 const carrinho = [];
+
+// Itens do cardápio pelo id criado em montarCardapio(), ex.: itensPorId['item-calabresa']
+const itensPorId = {};
 
 // Transforma 45 em "R$ 45,00"
 function formatarPreco(valor) {
     return valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+}
+
+// Tamanhos que o item oferece: os de TAMANHOS que têm preço em "precos".
+// Lista vazia = item sem tamanho (ex.: bebidas).
+function tamanhosDoItem(item) {
+    if (!item.precos) {
+        return [];
+    }
+
+    return TAMANHOS.filter(function (tamanho) {
+        return item.precos[tamanho.nome] !== undefined;
+    });
+}
+
+// Tamanho que já vem marcado no cartão: o TAMANHO_PADRAO, se o item tiver;
+// senão, o primeiro. null para itens sem tamanho.
+function tamanhoInicial(item) {
+    const tamanhos = tamanhosDoItem(item);
+
+    if (tamanhos.length === 0) {
+        return null;
+    }
+
+    const padrao = tamanhos.find(function (tamanho) {
+        return tamanho.nome === TAMANHO_PADRAO;
+    });
+
+    return (padrao || tamanhos[0]).nome;
+}
+
+// Preço do item no tamanho escolhido, ou o preço único se não tiver tamanho
+function precoDoItem(item, tamanho) {
+    return tamanho ? item.precos[tamanho] : item.preco;
+}
+
+// Identifica um item do carrinho pela combinação item + tamanho,
+// ex.: "item-calabresa|G". Itens sem tamanho ficam "item-suco-jarra|".
+function criarChave(idItem, tamanho) {
+    return `${idItem}|${tamanho || ''}`;
+}
+
+// Como o item aparece no carrinho, no aviso e no WhatsApp: "Calabresa (G)"
+function nomeNoPedido(itemDoCarrinho) {
+    if (itemDoCarrinho.tamanho) {
+        return `${itemDoCarrinho.nome} (${itemDoCarrinho.tamanho})`;
+    }
+
+    return itemDoCarrinho.nome;
 }
 
 // Preço de um item do carrinho vezes a quantidade
@@ -68,11 +135,12 @@ function escaparHtml(texto) {
         .replace(/'/g, '&#39;');
 }
 
-// Transforma "Pizzas doces" em "cat-pizzas-doces", para usar como id da seção
-// e no link do menu (#cat-pizzas-doces). Tira acentos e troca o resto por hífen.
-// O prefixo "cat-" evita coincidir com ids que já existem na página
-// (ex.: uma categoria "Carrinho" não pode virar "#carrinho").
-function criarId(texto, usados) {
+// Transforma um nome em id, com um prefixo na frente. Tira acentos e troca o
+// resto por hífen: ("Pizzas doces", "cat-") vira "cat-pizzas-doces".
+// Categorias usam "cat-" (id da seção e link do menu, ex.: #cat-pizzas-doces),
+// para não coincidir com ids que já existem na página (uma categoria
+// "Carrinho" não pode virar "#carrinho"). Itens usam "item-".
+function criarId(texto, usados, prefixo) {
     let id = texto
         .normalize('NFD')
         .replace(/[\u0300-\u036f]/g, '')
@@ -80,15 +148,39 @@ function criarId(texto, usados) {
         .replace(/[^a-z0-9]+/g, '-')
         .replace(/^-|-$/g, '');
 
-    id = `cat-${id}`;
+    id = `${prefixo}${id}`;
 
     // Garante um id válido e diferente dos outros, mesmo com nomes repetidos
-    if (id === 'cat-' || usados.includes(id)) {
-        id = `cat-${usados.length + 1}`;
+    if (id === prefixo || usados.includes(id)) {
+        id = `${prefixo}${usados.length + 1}`;
     }
 
     usados.push(id);
     return id;
+}
+
+// Botões P / M / G do cartão. São botões de opção (radio) de verdade, só com
+// outra aparência: leitores de tela anunciam "P 4 fatias, 1 de 3", e as setas
+// do teclado trocam o tamanho.
+function montarTamanhos(item, idItem) {
+    const inicial = tamanhoInicial(item);
+    let opcoes = '';
+
+    tamanhosDoItem(item).forEach(function (tamanho) {
+        const marcado = tamanho.nome === inicial ? ' checked' : '';
+
+        opcoes += `
+            <label>
+                <input type="radio" name="tamanho-${idItem}" value="${escaparHtml(tamanho.nome)}"${marcado}>
+                <span><strong>${escaparHtml(tamanho.nome)}</strong> <small>${escaparHtml(tamanho.descricao)}</small></span>
+            </label>`;
+    });
+
+    return `
+        <fieldset class="tamanhos">
+            <legend class="so-leitor-de-tela">Tamanho: ${escaparHtml(item.nome)}</legend>
+            <div class="opcoes-tamanho">${opcoes}</div>
+        </fieldset>`;
 }
 
 // Monta as seções do cardápio e o menu de categorias a partir da lista
@@ -96,32 +188,50 @@ function montarCardapio() {
     let html = '';
     let links = '';
     const idsUsados = [];
+    const idsItens = [];
 
     cardapio.forEach(function (secao) {
-        const id = criarId(secao.categoria, idsUsados);
+        const id = criarId(secao.categoria, idsUsados, 'cat-');
 
         links += `<a href="#${id}">${escaparHtml(secao.categoria)}</a>`;
         html += `<section id="${id}" class="categoria"><h2>${escaparHtml(secao.categoria)}</h2>`;
 
         secao.itens.forEach(function (item) {
+            const idItem = criarId(item.nome, idsItens, 'item-');
+            itensPorId[idItem] = item;
+
+            // As classes com-foto e com-tamanhos escolhem o layout do cartão no CSS
+            let classes = 'item';
+            let foto = '';
+            let tamanhos = '';
+            let anunciarPreco = '';
+
             // Foto opcional. width/height reservam o espaço antes de a foto
             // carregar (a página não "pula"); loading="lazy" só baixa a foto
             // quando ela estiver perto de aparecer na tela.
-            let foto = '';
-
             if (item.imagem) {
+                classes += ' com-foto';
                 foto = `<img src="${escaparHtml(item.imagem)}" alt="${escaparHtml(item.nome)}" width="600" height="400" loading="lazy" decoding="async">`;
             }
 
+            // Pizzas: botões de tamanho. aria-live faz o leitor de tela
+            // anunciar o preço novo quando o tamanho muda.
+            if (tamanhosDoItem(item).length > 0) {
+                classes += ' com-tamanhos';
+                tamanhos = montarTamanhos(item, idItem);
+                anunciarPreco = ' aria-live="polite"';
+            }
+
             html += `
-                <article class="item">
+                <article class="${classes}" data-item="${idItem}">
                     ${foto}
-                    <div>
+                    <div class="item-texto">
                         <h3>${escaparHtml(item.nome)}</h3>
                         <p>${escaparHtml(item.descricao)}</p>
                     </div>
-                    <span class="preco">${formatarPreco(item.preco)}</span>
-                    <button data-nome="${escaparHtml(item.nome)}" data-preco="${item.preco}">Adicionar</button>
+                    ${tamanhos}
+                    <span class="preco"${anunciarPreco}>${formatarPreco(precoDoItem(item, tamanhoInicial(item)))}</span>
+                    <button type="button" class="adicionar">Adicionar</button>
                 </article>`;
         });
 
@@ -136,7 +246,7 @@ function montarCardapio() {
 montarCardapio();
 
 // Pegando os elementos da página que vamos usar
-const botoes = document.querySelectorAll('.item button');
+const botoes = document.querySelectorAll('.item .adicionar');
 const lista = document.getElementById('lista-carrinho');
 const vazio = document.getElementById('carrinho-vazio');
 const totalEl = document.getElementById('total');
@@ -160,25 +270,47 @@ function mostrarAviso(texto) {
     }, 2000);
 }
 
+// Ao trocar o tamanho de uma pizza, atualiza o preço mostrado no cartão
+document.querySelectorAll('.item.com-tamanhos').forEach(function (cartao) {
+    cartao.addEventListener('change', function (evento) {
+        const item = itensPorId[cartao.dataset.item];
+        cartao.querySelector('.preco').textContent = formatarPreco(precoDoItem(item, evento.target.value));
+    });
+});
+
 // O que acontece ao clicar em cada botão "Adicionar"
 botoes.forEach(function (botao) {
     botao.addEventListener('click', function () {
-        const nome = botao.dataset.nome;
-        const preco = Number(botao.dataset.preco);
+        const cartao = botao.closest('.item');
+        const idItem = cartao.dataset.item;
+        const item = itensPorId[idItem];
 
-        // Se o item já está no carrinho, só aumenta a quantidade
-        const existente = carrinho.find(function (item) {
-            return item.nome === nome;
+        // Tamanho marcado no cartão (null para itens sem tamanho)
+        const marcado = cartao.querySelector('.tamanhos input:checked');
+        const tamanho = marcado ? marcado.value : null;
+        const chave = criarChave(idItem, tamanho);
+
+        // Se o mesmo item, no mesmo tamanho, já está no carrinho, só aumenta
+        // a quantidade. Tamanhos diferentes viram linhas separadas.
+        let itemDoCarrinho = carrinho.find(function (existente) {
+            return existente.chave === chave;
         });
 
-        if (existente) {
-            existente.quantidade++;
+        if (itemDoCarrinho) {
+            itemDoCarrinho.quantidade++;
         } else {
-            carrinho.push({ nome: nome, preco: preco, quantidade: 1 });
+            itemDoCarrinho = {
+                chave: chave,
+                nome: item.nome,
+                tamanho: tamanho,
+                preco: precoDoItem(item, tamanho),
+                quantidade: 1
+            };
+            carrinho.push(itemDoCarrinho);
         }
 
         atualizarCarrinho();
-        mostrarAviso(`${nome} no pedido ✓`);
+        mostrarAviso(`${nomeNoPedido(itemDoCarrinho)} no pedido ✓`);
     });
 });
 
@@ -205,7 +337,7 @@ function atualizarCarrinho() {
 
         const li = document.createElement('li');
         li.innerHTML = `
-            <span>${item.quantidade}x ${escaparHtml(item.nome)}</span>
+            <span>${item.quantidade}x ${escaparHtml(nomeNoPedido(item))}</span>
             <span>${formatarPreco(subtotal)}</span>
         `;
 
@@ -348,7 +480,7 @@ botaoEnviar.addEventListener('click', function () {
     let mensagem = '*Novo pedido - Pizzaria Forno da Vila*\n\n';
 
     carrinho.forEach(function (item) {
-        mensagem += `${item.quantidade}x ${item.nome} - ${formatarPreco(calcularSubtotal(item))}\n`;
+        mensagem += `${item.quantidade}x ${nomeNoPedido(item)} - ${formatarPreco(calcularSubtotal(item))}\n`;
     });
 
     mensagem += `\n*Total: ${formatarPreco(calcularTotal())}*\n\n`;

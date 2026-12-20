@@ -41,11 +41,15 @@ h2 {
     margin-bottom: 16px;
 }
 
-/* Cada item do cardápio cira um cartão */
+/* Cada item do cardápio vira um cartão. O cartão é uma grade (grid) com áreas
+   nomeadas: foto, texto, tamanhos, preco e botao. As classes com-foto e
+   com-tamanhos (postas pelo script.js) escolhem qual arrumação usar. */
 .item {
-    display: flex;
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    grid-template-areas: "texto preco botao";
     align-items: center;
-    gap: 12px;
+    gap: 10px 12px;
     background: white;
     padding: 16px;
     border-radius: 12px;
@@ -53,14 +57,41 @@ h2 {
     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
 }
 
-.item div {
-    flex: 1;
+.item.com-foto {
+    grid-template-columns: auto 1fr auto auto;
+    grid-template-areas: "foto texto preco botao";
+}
+
+/* Pizzas: botões de tamanho embaixo da descrição */
+.item.com-tamanhos {
+    grid-template-areas:
+        "texto preco botao"
+        "tamanhos preco botao";
+}
+
+.item.com-foto.com-tamanhos {
+    grid-template-areas:
+        "foto texto preco botao"
+        "foto tamanhos preco botao";
+}
+
+.item-texto {
+    grid-area: texto;
+    min-width: 0;
+}
+
+.item .preco {
+    grid-area: preco;
+}
+
+.item .adicionar {
+    grid-area: botao;
 }
 
 /* Foto do item (opcional). A proporção 3:2 vem do width/height do HTML,
    então o espaço fica reservado antes de a foto carregar. */
 .item img {
-    flex-shrink: 0;
+    grid-area: foto;
     width: 120px;
     height: auto;
     aspect-ratio: 3 / 2;
@@ -102,23 +133,130 @@ footer {
     color: white;
 }
 
-/* Ajustes para celular */
-@media (max-width: 500px) {
+/* Botões de tamanho (P / M / G). Por baixo são botões de opção (radio):
+   o círculo fica invisível, mas continua recebendo toque, clique e teclado. */
+.tamanhos {
+    grid-area: tamanhos;
+    border: 0;
+    padding: 0;
+    margin: 0;
+    min-width: 0;
+}
+
+.opcoes-tamanho {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.opcoes-tamanho label {
+    position: relative;
+    cursor: pointer;
+}
+
+.opcoes-tamanho input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+
+/* Área de toque de pelo menos 44px de altura, boa para o dedo */
+.opcoes-tamanho span {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-width: 64px;
+    min-height: 44px;
+    padding: 4px 10px;
+    border: 1px solid #b3261e;
+    border-radius: 10px;
+    background: white;
+    color: #b3261e;
+    line-height: 1.2;
+}
+
+.opcoes-tamanho small {
+    font-size: 0.75rem;
+}
+
+.opcoes-tamanho label:hover span {
+    background: #fdecea;
+}
+
+/* Tamanho escolhido */
+.opcoes-tamanho input:checked + span {
+    background: #b3261e;
+    color: white;
+}
+
+/* Contorno visível para quem navega pelo teclado */
+.opcoes-tamanho input:focus-visible + span {
+    outline: 3px solid #2b2b2b;
+    outline-offset: 2px;
+}
+
+/* Texto que só leitores de tela leem (ex.: "Tamanho: Calabresa") */
+.so-leitor-de-tela {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+}
+
+/* Ajustes para celular e telas estreitas (abaixo de 640px não cabe tudo
+   numa linha só): texto (e foto) em cima, tamanhos no meio, preço e botão embaixo */
+@media (max-width: 640px) {
     .item {
-        flex-wrap: wrap;
+        grid-template-columns: auto 1fr;
+        grid-template-areas:
+            "texto texto"
+            "preco botao";
     }
 
-    .item div {
-        flex-basis: 100%;
+    .item.com-foto {
+        grid-template-columns: auto 1fr;
+        grid-template-areas:
+            "foto texto"
+            "preco botao";
     }
 
-    /* Com foto: foto e texto lado a lado; preço e botão na linha de baixo */
+    .item.com-tamanhos {
+        grid-template-areas:
+            "texto texto"
+            "tamanhos tamanhos"
+            "preco botao";
+    }
+
+    .item.com-foto.com-tamanhos {
+        grid-template-areas:
+            "foto texto"
+            "tamanhos tamanhos"
+            "preco botao";
+    }
+
+    .item .adicionar {
+        justify-self: start;
+    }
+
     .item img {
         width: 96px;
     }
 
-    .item img + div {
-        flex-basis: calc(100% - 108px);
+    /* Botões de tamanho dividem a largura do cartão: alvos grandes para o dedo */
+    .opcoes-tamanho label {
+        flex: 1;
+        max-width: 120px;
     }
 }
 

@@ -1,5 +1,76 @@
+// Cardápio: cada categoria vira uma seção, e cada item vira um cartão.
+// Para mudar o cardápio, basta editar esta lista. O preço é um número em reais.
+const cardapio = [
+    {
+        categoria: 'Pizzas salgadas',
+        itens: [
+            { nome: 'Margherita', descricao: 'Molho de tomate, mussarela, tomate e manjericão fresco', preco: 45 },
+            { nome: 'Calabresa', descricao: 'Molho de tomate, mussarela, calabresa e cebola', preco: 48 },
+            { nome: 'Portuguesa', descricao: 'Mussarela, presunto, ovo, cebola, ervilha e azeitona', preco: 52 },
+            { nome: 'Frango com Catupiry', descricao: 'Molho de tomate, mussarela, frango e catupiry', preco: 56 }
+        ]
+    },
+    {
+        categoria: 'Pizzas doces',
+        itens: [
+            { nome: 'Chocolate com morango', descricao: 'Chocolate ao leite e morangos frescos', preco: 50 }
+        ]
+    },
+    {
+        categoria: 'Bebidas',
+        itens: [
+            { nome: 'Refrigerante 2L', descricao: 'Coca-Cola, Guaraná ou Fanta', preco: 14 },
+            { nome: 'Suco Jarra', descricao: 'Manga, Morango ou Laranja', preco: 18 }
+        ]
+    }
+];
+
 // Lista de itens do pedido. Começa vazia.
 const carrinho = [];
+
+// Transforma 45 em "R$ 45,00"
+function formatarPreco(valor) {
+    return valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+}
+
+// Troca os caracteres que têm significado em HTML (& < > " ') pelos seus
+// códigos, para que qualquer texto apareça na tela exatamente como foi escrito
+function escaparHtml(texto) {
+    return String(texto)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+// Monta as seções do cardápio a partir da lista e coloca antes do carrinho
+function montarCardapio() {
+    let html = '';
+
+    cardapio.forEach(function (secao) {
+        html += `<section><h2>${escaparHtml(secao.categoria)}</h2>`;
+
+        secao.itens.forEach(function (item) {
+            html += `
+                <article class="item">
+                    <div>
+                        <h3>${escaparHtml(item.nome)}</h3>
+                        <p>${escaparHtml(item.descricao)}</p>
+                    </div>
+                    <span class="preco">${formatarPreco(item.preco)}</span>
+                    <button data-nome="${escaparHtml(item.nome)}" data-preco="${item.preco}">Adicionar</button>
+                </article>`;
+        });
+
+        html += '</section>';
+    });
+
+    document.getElementById('carrinho').insertAdjacentHTML('beforebegin', html);
+}
+
+// Precisa vir antes de procurar os botões "Adicionar", que são criados aqui
+montarCardapio();
 
 // Pegando os elementos da página que vamos usar
 const botoes = document.querySelectorAll('.item button');
@@ -9,11 +80,6 @@ const totalEl = document.getElementById('total');
 const barra = document.getElementById('barra-carrinho');
 const qtdEl = document.getElementById('qtd');
 const totalBarra = document.getElementById('total-barra');
-
-// Transforma 45 em "R$ 45,00"
-function formatarPreco(valor) {
-    return valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-}
 
 // O que acontece ao clicar em cada botão "Adicionar"
 botoes.forEach(function (botao) {
@@ -60,7 +126,7 @@ function atualizarCarrinho() {
 
         const li = document.createElement('li');
         li.innerHTML = `
-            <span>${item.quantidade}x ${item.nome}</span>
+            <span>${item.quantidade}x ${escaparHtml(item.nome)}</span>
             <span>${formatarPreco(subtotal)}</span>
         `;
 

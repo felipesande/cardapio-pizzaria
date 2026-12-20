@@ -57,6 +57,18 @@ h2 {
     flex: 1;
 }
 
+/* Foto do item (opcional). A proporção 3:2 vem do width/height do HTML,
+   então o espaço fica reservado antes de a foto carregar. */
+.item img {
+    flex-shrink: 0;
+    width: 120px;
+    height: auto;
+    aspect-ratio: 3 / 2;
+    object-fit: cover;
+    border-radius: 8px;
+    background: #f1e6d6;
+}
+
 .item p {
     font-size: 0.9rem;
     color: #666;
@@ -98,6 +110,15 @@ footer {
 
     .item div {
         flex-basis: 100%;
+    }
+
+    /* Com foto: foto e texto lado a lado; preço e botão na linha de baixo */
+    .item img {
+        width: 96px;
+    }
+
+    .item img + div {
+        flex-basis: calc(100% - 108px);
     }
 }
 

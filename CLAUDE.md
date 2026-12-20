@@ -17,13 +17,14 @@ Site estático em HTML, CSS e JavaScript puro, sem frameworks, sem build e sem d
   - **Pedido:** a lista `carrinho` e as funções `formatarPreco()`, `calcularSubtotal()` e `calcularTotal()`. O total é calculado só em `calcularTotal()`, usada tanto no carrinho quanto na mensagem do WhatsApp; não some os itens em outro lugar.
   - Montagem do cardápio e do menu de categorias (`escaparHtml()`, `criarId()` e `montarCardapio()`), o aviso (`mostrarAviso()`), a lógica do carrinho (adicionar, remover uma unidade, barra fixa), o **Menu de categorias** (destaque da categoria visível) e o **Envio do pedido** (mensagem enviada via `https://wa.me/`).
 - `style.css`: layout responsivo, pensado primeiro para celular.
-- `README.md`: descrição pública do projeto.
+- `imagens/`: fotos dos itens, em WebP de 600×400 px.
+- `README.md`: descrição pública do projeto e créditos das fotos.
 
 ## Convenções
 
 - Textos da interface, nomes de variáveis e funções e comentários em português.
 - Preços formatados em reais com `toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })`.
-- **Menu de categorias:** fica em `#topo-fixo`, que gruda no topo ao rolar (`position: sticky`). Tem um link por categoria, gerado por `montarCardapio()`; cada seção recebe um id a partir do nome (`criarId()`, ex.: `#pizzas-doces`). A categoria visível recebe a classe `ativa`. No celular, se os links não couberem, o menu rola para o lado.
+- **Menu de categorias:** fica em `#topo-fixo`, que gruda no topo ao rolar (`position: sticky`). Tem um link por categoria, gerado por `montarCardapio()`; cada seção recebe um id a partir do nome, sempre com o prefixo `cat-` (`criarId()`, ex.: `#cat-pizzas-doces`), para não coincidir com ids fixos da página como `#carrinho`. A categoria visível recebe a classe `ativa`. No celular, se os links não couberem, o menu rola para o lado.
 - **Títulos sob o menu:** o script mede a altura do menu em `--altura-menu`, e o CSS usa essa medida no `scroll-margin-top` das seções, para o título não ficar escondido ao clicar num link do menu ou em "Ver pedido".
 - **Aviso:** ao clicar em "Adicionar", `mostrarAviso()` exibe "Nome no pedido ✓" por 2 segundos. Há um único `#aviso`: cliques seguidos só trocam o texto e reiniciam a contagem. Ele fica dentro do `#topo-fixo`, posicionado logo abaixo do menu, então acompanha o menu e nunca fica coberto por ele nem pela barra "Ver pedido". Não o tire de dentro do `#topo-fixo`.
 
@@ -31,10 +32,14 @@ Site estático em HTML, CSS e JavaScript puro, sem frameworks, sem build e sem d
 
 Edite só a lista `cardapio`, no início do `script.js`. Não escreva itens à mão no `index.html`.
 
-- **Novo item:** acrescente um objeto no `itens` da categoria certa, com `nome`, `descricao` e `preco` (número em reais, sem "R$" e com ponto nos centavos, ex.: `47.5`):
+- **Novo item:** acrescente um objeto no `itens` da categoria certa, com `nome`, `descricao`, `preco` (número em reais, sem "R$" e com ponto nos centavos, ex.: `47.5`) e, se tiver foto, `imagem`:
   ```js
-  { nome: 'Quatro Queijos', descricao: 'Mussarela, provolone, parmesão e gorgonzola', preco: 54 }
+  { nome: 'Quatro Queijos', descricao: 'Mussarela, provolone, parmesão e gorgonzola', preco: 54, imagem: 'imagens/quatro-queijos.webp' }
   ```
+- **Foto do item (opcional):** sem o campo `imagem`, o cartão aparece sem foto, no layout de antes. Com foto:
+  - use só fotos com licença que permita uso comercial (Unsplash ou Pexels) e registre a origem na tabela "Créditos das fotos" do `README.md`;
+  - salve em `imagens/`, em WebP, com 600×400 px (proporção 3:2) e, de preferência, menos de 80 KB. Fotos do Unsplash podem ser baixadas já assim, acrescentando `?w=600&h=400&fit=crop&fm=webp&q=60` ao endereço `https://images.unsplash.com/photo-...`;
+  - o `<img>` é gerado com `alt` igual ao nome do item, `width="600" height="400"` (reserva o espaço, a página não "pula") e `loading="lazy"`. No cartão ela aparece com 120 px de largura no computador e 96 px no celular.
 - **Nova categoria:** acrescente um objeto `{ categoria: 'Nome', itens: [ ... ] }` na lista. As categorias aparecem na página e no menu fixo na mesma ordem da lista; o link do menu é criado sozinho.
 - Preço exibido, botão "Adicionar" e carrinho são gerados automaticamente: não há mais nada a alterar.
 - Nomes, descrições e categorias podem ter qualquer caractere (aspas, `<`, `>`, `&`): a função `escaparHtml()` faz com que apareçam como foram escritos. Todo texto do cardápio inserido via HTML deve passar por ela.

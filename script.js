@@ -5,27 +5,28 @@ const TELEFONE_PIZZARIA = '5511999999999';
 
 // Cardápio: cada categoria vira uma seção, e cada item vira um cartão.
 // Para mudar o cardápio, basta editar esta lista. O preço é um número em reais.
+// "imagem" é opcional: caminho de uma foto WebP de 600x400 na pasta imagens.
 const cardapio = [
     {
         categoria: 'Pizzas salgadas',
         itens: [
-            { nome: 'Margherita', descricao: 'Molho de tomate, mussarela, tomate e manjericão fresco', preco: 45 },
-            { nome: 'Calabresa', descricao: 'Molho de tomate, mussarela, calabresa e cebola', preco: 48 },
-            { nome: 'Portuguesa', descricao: 'Mussarela, presunto, ovo, cebola, ervilha e azeitona', preco: 52 },
-            { nome: 'Frango com Catupiry', descricao: 'Molho de tomate, mussarela, frango e catupiry', preco: 56 }
+            { nome: 'Margherita', descricao: 'Molho de tomate, mussarela, tomate e manjericão fresco', preco: 45, imagem: 'imagens/margherita.webp' },
+            { nome: 'Calabresa', descricao: 'Molho de tomate, mussarela, calabresa e cebola', preco: 48, imagem: 'imagens/calabresa.webp' },
+            { nome: 'Portuguesa', descricao: 'Mussarela, presunto, ovo, cebola, ervilha e azeitona', preco: 52, imagem: 'imagens/portuguesa.webp' },
+            { nome: 'Frango com Catupiry', descricao: 'Molho de tomate, mussarela, frango e catupiry', preco: 56, imagem: 'imagens/frango-com-catupiry.webp' }
         ]
     },
     {
         categoria: 'Pizzas doces',
         itens: [
-            { nome: 'Chocolate com morango', descricao: 'Chocolate ao leite e morangos frescos', preco: 50 }
+            { nome: 'Chocolate com morango', descricao: 'Chocolate ao leite e morangos frescos', preco: 50, imagem: 'imagens/chocolate-com-morango.webp' }
         ]
     },
     {
         categoria: 'Bebidas',
         itens: [
-            { nome: 'Refrigerante 2L', descricao: 'Coca-Cola, Guaraná ou Fanta', preco: 14 },
-            { nome: 'Suco Jarra', descricao: 'Manga, Morango ou Laranja', preco: 18 }
+            { nome: 'Refrigerante 2L', descricao: 'Coca-Cola, Guaraná ou Fanta', preco: 14, imagem: 'imagens/refrigerante-2l.webp' },
+            { nome: 'Suco Jarra', descricao: 'Manga, Morango ou Laranja', preco: 18, imagem: 'imagens/suco-jarra.webp' }
         ]
     }
 ];
@@ -67,8 +68,10 @@ function escaparHtml(texto) {
         .replace(/'/g, '&#39;');
 }
 
-// Transforma "Pizzas doces" em "pizzas-doces", para usar como id da seção
-// e no link do menu (#pizzas-doces). Tira acentos e troca o resto por hífen.
+// Transforma "Pizzas doces" em "cat-pizzas-doces", para usar como id da seção
+// e no link do menu (#cat-pizzas-doces). Tira acentos e troca o resto por hífen.
+// O prefixo "cat-" evita coincidir com ids que já existem na página
+// (ex.: uma categoria "Carrinho" não pode virar "#carrinho").
 function criarId(texto, usados) {
     let id = texto
         .normalize('NFD')
@@ -77,9 +80,11 @@ function criarId(texto, usados) {
         .replace(/[^a-z0-9]+/g, '-')
         .replace(/^-|-$/g, '');
 
+    id = `cat-${id}`;
+
     // Garante um id válido e diferente dos outros, mesmo com nomes repetidos
-    if (id === '' || usados.includes(id)) {
-        id = `categoria-${usados.length + 1}`;
+    if (id === 'cat-' || usados.includes(id)) {
+        id = `cat-${usados.length + 1}`;
     }
 
     usados.push(id);
@@ -99,8 +104,18 @@ function montarCardapio() {
         html += `<section id="${id}" class="categoria"><h2>${escaparHtml(secao.categoria)}</h2>`;
 
         secao.itens.forEach(function (item) {
+            // Foto opcional. width/height reservam o espaço antes de a foto
+            // carregar (a página não "pula"); loading="lazy" só baixa a foto
+            // quando ela estiver perto de aparecer na tela.
+            let foto = '';
+
+            if (item.imagem) {
+                foto = `<img src="${escaparHtml(item.imagem)}" alt="${escaparHtml(item.nome)}" width="600" height="400" loading="lazy" decoding="async">`;
+            }
+
             html += `
                 <article class="item">
+                    ${foto}
                     <div>
                         <h3>${escaparHtml(item.nome)}</h3>
                         <p>${escaparHtml(item.descricao)}</p>

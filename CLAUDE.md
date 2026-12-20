@@ -18,7 +18,8 @@ Site estático em HTML, CSS e JavaScript puro, sem frameworks, sem build e sem d
   - Montagem do cardápio e do menu de categorias (`escaparHtml()`, `criarId()`, `montarTamanhos()`, `montarCartaoMeioAMeio()` e `montarCardapio()`), o aviso (`mostrarAviso()`), a lógica do carrinho (`adicionarAoCarrinho()`, `adicionarItem()`, `adicionarMeioAMeio()`, `atualizarMeioAMeio()`, remover uma unidade, barra fixa), **Entrega ou retirada** (`montarBairros()`, `atualizarEntrega()`), **Forma de pagamento** (`atualizarPagamento()`, `lerTroco()`), **Pedido salvo** (`salvarPedido()`, `lerPedidoSalvo()`, `restaurarPedido()`, `esvaziarCarrinho()`), **Página coerente ao carregar** (`sincronizarTela()`), o **Menu de categorias** (destaque da categoria visível), o **Envio do pedido** (mensagem enviada via `https://wa.me/`) e, por último, o **Horário de funcionamento** (`agoraNoFuso()`, `situacaoAgora()`, `textoDaSituacao()`, `envioBloqueado()`, `textoDoRodape()`, `atualizarFuncionamento()`).
 - `style.css`: layout responsivo, pensado primeiro para celular.
 - `imagens/`: fotos dos itens, em WebP de 600×400 px.
-- `README.md`: descrição pública do projeto e créditos das fotos.
+- `README.md`: descrição pública do projeto para portfólio (funcionalidades, prints, como adaptar para outra pizzaria) e créditos das fotos. Ao criar uma funcionalidade nova, atualize a lista do README.
+- `capturas/`: prints do site usados no README (`computador.png`, 1280×800, e `celular.jpg`). Refaça-os quando a aparência mudar.
 
 ## Convenções
 

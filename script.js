@@ -948,6 +948,17 @@ sincronizarTela();
 // carregar quanto ao voltar para a página pelo histórico
 window.addEventListener('pageshow', sincronizarTela);
 
+// ===== Barra "Ver pedido" =====
+
+// Quando a seção "Seu pedido" está na tela, a barra não é necessária e
+// atrapalharia (no celular, cobriria o formulário enquanto o cliente digita).
+// A classe some-barra esconde a barra; ela volta quando o carrinho sai da tela.
+if ('IntersectionObserver' in window) {
+    new IntersectionObserver(function (entradas) {
+        barra.classList.toggle('some-barra', entradas[0].isIntersecting);
+    }).observe(document.getElementById('carrinho'));
+}
+
 // ===== Menu de categorias =====
 
 const topoFixo = document.getElementById('topo-fixo');

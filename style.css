@@ -473,6 +473,15 @@ html {
     font-weight: bold;
     white-space: nowrap;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+    transition: opacity 0.2s, visibility 0.2s;
+}
+
+/* Escondida enquanto o carrinho está na tela (script.js). visibility também
+   tira a barra do Tab e dos leitores de tela, sem mexer no display, que o
+   script usa para o carrinho vazio. */
+#barra-carrinho.some-barra {
+    opacity: 0;
+    visibility: hidden;
 }
 
 /* Bloco preso no topo ao rolar: menu de categorias + aviso */

@@ -27,13 +27,39 @@
             <h2>Seu pedido</h2>
             <p id="carrinho-vazio">Seu carrinho está vazio.</p>
             <ul id="lista-carrinho"></ul>
+            <!-- Subtotal e taxa: só aparecem com itens no carrinho -->
+            <div id="resumo-valores" hidden>
+                <p class="linha-valor"><span>Subtotal dos itens</span> <span id="subtotal-itens">R$ 0,00</span></p>
+                <p class="linha-valor"><span id="rotulo-taxa">Taxa de entrega</span> <span id="taxa-entrega"></span></p>
+            </div>
             <p class="total">Total: <strong id="total">R$ 0,00</strong></p>
             <div id="dados-cliente">
                 <label for="nome-cliente">Seu nome</label>
                 <input type="text" id="nome-cliente" placeholder="Ex.: João">
 
-                <label for="endereco">Endereço de entrega</label>
-                <input type="text" id="endereco" placeholder="Rua, número e bairro">
+                <!-- Mesmo visual dos botões de tamanho: botões de opção (radio) de verdade -->
+                <fieldset id="tipo-pedido">
+                    <legend>Como você quer receber?</legend>
+                    <div class="opcoes-tamanho opcoes-entrega">
+                        <label>
+                            <input type="radio" name="tipo-pedido" value="entrega" checked>
+                            <span><strong>Entrega</strong> <small>taxa conforme o bairro</small></span>
+                        </label>
+                        <label>
+                            <input type="radio" name="tipo-pedido" value="retirada">
+                            <span><strong>Retirar no local</strong> <small>sem taxa</small></span>
+                        </label>
+                    </div>
+                </fieldset>
+
+                <!-- Só aparecem na entrega (o script.js esconde na retirada) -->
+                <div id="campos-entrega">
+                    <label for="bairro">Bairro</label>
+                    <select id="bairro"></select>
+
+                    <label for="endereco">Endereço (rua, número e complemento)</label>
+                    <input type="text" id="endereco" placeholder="Ex.: Rua das Flores, 123, apto 4">
+                </div>
 
                 <label for="pagamento">Forma de pagamento</label>
                 <select id="pagamento">

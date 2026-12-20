@@ -20,6 +20,18 @@ const TAMANHO_PADRAO = 'M';
 // 'media' = cobra a média dos dois sabores
 const REGRA_PRECO_MEIO_A_MEIO = 'maior';
 
+// Bairros atendidos e a taxa de entrega de cada um (número em reais).
+// Para mudar, basta editar esta lista; a lista de bairros do formulário é
+// criada a partir dela, na mesma ordem.
+const BAIRROS_ENTREGA = [
+    { nome: 'Centro', taxa: 4 },
+    { nome: 'Vila Esperança', taxa: 5 },
+    { nome: 'Jardim das Flores', taxa: 6.5 },
+    { nome: 'Parque do Lago', taxa: 8 },
+    { nome: 'Alto da Serra', taxa: 10 },
+    { nome: 'Recanto Verde', taxa: 12 }
+];
+
 // Cardápio: cada categoria vira uma seção, e cada item vira um cartão.
 // Para mudar o cardápio, basta editar esta lista. Preços são números em reais.
 // - Item com tamanhos (pizzas): use "precos", com um preço por tamanho.
@@ -162,8 +174,8 @@ function calcularSubtotal(item) {
     return item.preco * item.quantidade;
 }
 
-// Soma de todos os itens do carrinho. Usada na tela e na mensagem do WhatsApp.
-function calcularTotal() {
+// Soma de todos os itens do carrinho, sem a taxa de entrega
+function calcularTotalItens() {
     let total = 0;
 
     carrinho.forEach(function (item) {
@@ -171,6 +183,39 @@ function calcularTotal() {
     });
 
     return total;
+}
+
+// "entrega" ou "retirada", conforme a escolha no formulário (null se nenhuma)
+function tipoDoPedido() {
+    const marcado = document.querySelector('input[name="tipo-pedido"]:checked');
+    return marcado ? marcado.value : null;
+}
+
+// Bairro escolhido no formulário (um item de BAIRROS_ENTREGA) ou null
+function bairroEscolhido() {
+    const nome = document.getElementById('bairro').value;
+
+    return BAIRROS_ENTREGA.find(function (bairro) {
+        return bairro.nome === nome;
+    }) || null;
+}
+
+// Taxa de entrega: a do bairro escolhido, só para entrega. Retirada, carrinho
+// vazio ou bairro ainda não escolhido = 0.
+function calcularTaxaEntrega() {
+    const bairro = bairroEscolhido();
+
+    if (carrinho.length === 0 || tipoDoPedido() !== 'entrega' || !bairro) {
+        return 0;
+    }
+
+    return bairro.taxa;
+}
+
+// Total do pedido: itens + taxa de entrega. Único lugar onde o total é
+// calculado; usado no carrinho, na barra "Ver pedido" e no WhatsApp.
+function calcularTotal() {
+    return calcularTotalItens() + calcularTaxaEntrega();
 }
 
 // Troca os caracteres que têm significado em HTML (& < > " ') pelos seus
@@ -360,6 +405,10 @@ const botoes = document.querySelectorAll('.item .adicionar');
 const lista = document.getElementById('lista-carrinho');
 const vazio = document.getElementById('carrinho-vazio');
 const totalEl = document.getElementById('total');
+const resumoEl = document.getElementById('resumo-valores');
+const subtotalItensEl = document.getElementById('subtotal-itens');
+const rotuloTaxaEl = document.getElementById('rotulo-taxa');
+const taxaEl = document.getElementById('taxa-entrega');
 const barra = document.getElementById('barra-carrinho');
 const qtdEl = document.getElementById('qtd');
 const totalBarra = document.getElementById('total-barra');
@@ -380,11 +429,16 @@ function mostrarAviso(texto) {
     }, 2000);
 }
 
+// Mostra no cartão o preço do tamanho marcado
+function atualizarPrecoDoCartao(cartao) {
+    const item = itensPorId[cartao.dataset.item];
+    cartao.querySelector('.preco').textContent = formatarPreco(precoDoItem(item, tamanhoMarcado(cartao)));
+}
+
 // Ao trocar o tamanho de uma pizza, atualiza o preço mostrado no cartão
 document.querySelectorAll('.item.com-tamanhos').forEach(function (cartao) {
-    cartao.addEventListener('change', function (evento) {
-        const item = itensPorId[cartao.dataset.item];
-        cartao.querySelector('.preco').textContent = formatarPreco(precoDoItem(item, evento.target.value));
+    cartao.addEventListener('change', function () {
+        atualizarPrecoDoCartao(cartao);
     });
 });
 
@@ -398,6 +452,12 @@ function tamanhoMarcado(cartao) {
 // nas duas listas e atualiza o preço
 function atualizarMeioAMeio(cartao) {
     const listas = cartao.querySelectorAll('.sabor');
+
+    // Garantia extra: se as duas listas tiverem o mesmo sabor (ex.: restaurado
+    // pelo navegador), esvazia a segunda
+    if (listas[0].value !== '' && listas[0].value === listas[1].value) {
+        listas[1].value = '';
+    }
 
     listas.forEach(function (lista, indice) {
         const escolhidoNaOutra = listas[1 - indice].value;
@@ -499,6 +559,8 @@ function removerItem(indice) {
 function atualizarCarrinho() {
     lista.innerHTML = '';
     const total = calcularTotal();
+    const tipo = tipoDoPedido();
+    const bairro = bairroEscolhido();
     let quantidadeTotal = 0;
 
     carrinho.forEach(function (item, indice) {
@@ -522,19 +584,84 @@ function atualizarCarrinho() {
         lista.appendChild(li);
     });
 
+    // Linha da taxa: depende de entrega/retirada e do bairro
+    subtotalItensEl.textContent = formatarPreco(calcularTotalItens());
+
+    if (tipo === 'retirada') {
+        rotuloTaxaEl.textContent = 'Retirada';
+        taxaEl.textContent = 'grátis';
+    } else if (tipo === 'entrega' && bairro) {
+        rotuloTaxaEl.textContent = `Taxa de entrega (${bairro.nome})`;
+        taxaEl.textContent = formatarPreco(calcularTaxaEntrega());
+    } else if (tipo === 'entrega') {
+        rotuloTaxaEl.textContent = 'Taxa de entrega';
+        taxaEl.textContent = 'escolha o bairro';
+    } else {
+        rotuloTaxaEl.textContent = 'Taxa de entrega';
+        taxaEl.textContent = 'escolha entrega ou retirada';
+    }
+
     totalEl.textContent = formatarPreco(total);
     totalBarra.textContent = formatarPreco(total);
     qtdEl.textContent = quantidadeTotal;
 
-    // Mostra ou esconde a mensagem de vazio e a barra
+    // Mostra ou esconde a mensagem de vazio, o resumo (subtotal e taxa) e a barra
     if (carrinho.length === 0) {
         vazio.style.display = 'block';
+        resumoEl.hidden = true;
         barra.style.display = 'none';
     } else {
         vazio.style.display = 'none';
+        resumoEl.hidden = false;
         barra.style.display = 'block';
     }
 }
+
+// ===== Entrega ou retirada =====
+
+const campoBairro = document.getElementById('bairro');
+const camposEntrega = document.getElementById('campos-entrega');
+
+// Cria as opções da lista de bairros a partir de BAIRROS_ENTREGA
+function montarBairros() {
+    let opcoes = '<option value="">Escolha seu bairro</option>';
+
+    BAIRROS_ENTREGA.forEach(function (bairro) {
+        opcoes += `<option value="${escaparHtml(bairro.nome)}">${escaparHtml(bairro.nome)} (taxa ${formatarPreco(bairro.taxa)})</option>`;
+    });
+
+    campoBairro.innerHTML = opcoes;
+}
+
+// Mostra bairro e endereço só na entrega, e atualiza taxa e total
+function atualizarEntrega() {
+    camposEntrega.hidden = tipoDoPedido() !== 'entrega';
+    atualizarCarrinho();
+}
+
+montarBairros();
+
+document.querySelectorAll('input[name="tipo-pedido"]').forEach(function (opcao) {
+    opcao.addEventListener('change', atualizarEntrega);
+});
+campoBairro.addEventListener('change', atualizarCarrinho);
+
+// ===== Página coerente ao carregar =====
+
+// Alguns navegadores lembram tamanhos, sabores, entrega/retirada e bairro ao
+// recarregar a página ou voltar a ela. Esta função faz preços, opções
+// desativadas, campos de entrega e totais refletirem o que está marcado.
+function sincronizarTela() {
+    document.querySelectorAll('.item.com-tamanhos').forEach(atualizarPrecoDoCartao);
+    document.querySelectorAll('.item.meio-a-meio').forEach(atualizarMeioAMeio);
+    atualizarEntrega();
+}
+
+sincronizarTela();
+
+// "pageshow" acontece depois que o navegador restaura os campos, tanto ao
+// carregar quanto ao voltar para a página pelo histórico
+window.addEventListener('pageshow', sincronizarTela);
 
 // ===== Menu de categorias =====
 
@@ -630,8 +757,12 @@ atualizarCategoriaAtiva();
 const botaoEnviar = document.getElementById('enviar-pedido');
 
 botaoEnviar.addEventListener('click', function () {
-    const nomeCliente = document.getElementById('nome-cliente').value.trim();
-    const endereco = document.getElementById('endereco').value.trim();
+    const campoNome = document.getElementById('nome-cliente');
+    const campoEndereco = document.getElementById('endereco');
+    const nomeCliente = campoNome.value.trim();
+    const endereco = campoEndereco.value.trim();
+    const tipo = tipoDoPedido();
+    const bairro = bairroEscolhido();
     const pagamento = document.getElementById('pagamento').value;
     const observacoes = document.getElementById('observacoes').value.trim();
 
@@ -641,8 +772,33 @@ botaoEnviar.addEventListener('click', function () {
         return;
     }
 
-    if (nomeCliente === '' || endereco === '') {
-        alert('Preencha seu nome e endereço.');
+    // Junta tudo o que falta numa mensagem só e leva o cursor ao primeiro campo
+    const faltando = [];
+    let primeiroCampo = null;
+
+    function faltar(texto, campo) {
+        faltando.push(texto);
+        primeiroCampo = primeiroCampo || campo;
+    }
+
+    if (nomeCliente === '') {
+        faltar('seu nome', campoNome);
+    }
+
+    if (tipo === null) {
+        faltar('se é para entrega ou retirada no local', document.querySelector('input[name="tipo-pedido"]'));
+    } else if (tipo === 'entrega') {
+        if (!bairro) {
+            faltar('o bairro de entrega', campoBairro);
+        }
+        if (endereco === '') {
+            faltar('o endereço de entrega (rua e número)', campoEndereco);
+        }
+    }
+
+    if (faltando.length > 0) {
+        alert('Para enviar o pedido, falta informar:\n- ' + faltando.join('\n- '));
+        primeiroCampo.focus();
         return;
     }
 
@@ -653,9 +809,23 @@ botaoEnviar.addEventListener('click', function () {
         mensagem += `${item.quantidade}x ${nomeNoPedido(item)} - ${formatarPreco(calcularSubtotal(item))}\n`;
     });
 
-    mensagem += `\n*Total: ${formatarPreco(calcularTotal())}*\n\n`;
+    mensagem += `\nSubtotal: ${formatarPreco(calcularTotalItens())}\n`;
+
+    if (tipo === 'entrega') {
+        mensagem += `Taxa de entrega (${bairro.nome}): ${formatarPreco(calcularTaxaEntrega())}\n`;
+    } else {
+        mensagem += 'Retirada: grátis\n';
+    }
+
+    mensagem += `*Total: ${formatarPreco(calcularTotal())}*\n\n`;
+    mensagem += `*Tipo: ${tipo === 'entrega' ? 'Entrega' : 'Retirada no local'}*\n`;
     mensagem += `Nome: ${nomeCliente}\n`;
-    mensagem += `Endereço: ${endereco}\n`;
+
+    if (tipo === 'entrega') {
+        mensagem += `Bairro: ${bairro.nome}\n`;
+        mensagem += `Endereço: ${endereco}\n`;
+    }
+
     mensagem += `Pagamento: ${pagamento}`;
 
     if (observacoes !== '') {

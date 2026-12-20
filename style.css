@@ -379,6 +379,24 @@ html {
     background: #8c1d17;
 }
 
+/* Subtotal dos itens e taxa de entrega, acima do total */
+#resumo-valores {
+    margin-top: 12px;
+}
+
+.linha-valor {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 4px 0;
+    color: #555;
+}
+
+/* O valor nunca quebra em duas linhas */
+.linha-valor span:last-child {
+    white-space: nowrap;
+}
+
 .total {
     margin-top: 16px;
     font-size: 1.2rem;
@@ -501,6 +519,44 @@ main section {
 #dados-cliente textarea {
     min-height: 70px;
     resize: vertical;
+}
+
+/* Entrega ou retirada: mesmos botões dos tamanhos, dividindo a largura */
+#tipo-pedido {
+    border: 0;
+    padding: 0;
+    margin: 8px 0 0;
+    min-width: 0;
+}
+
+#tipo-pedido legend {
+    font-weight: bold;
+    padding: 0;
+    margin-bottom: 6px;
+}
+
+/* max-width: none desfaz o limite de 120px dos botões de tamanho no celular */
+#dados-cliente .opcoes-entrega label {
+    flex: 1;
+    max-width: none;
+    margin-top: 0;
+    font-weight: normal;
+}
+
+.opcoes-entrega span {
+    padding: 6px 10px;
+    text-align: center;
+}
+
+/* Bairro e endereço: mesmo espaçamento do resto do formulário */
+#campos-entrega {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+#campos-entrega[hidden] {
+    display: none;
 }
 
 #enviar-pedido {

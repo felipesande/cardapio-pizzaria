@@ -11,8 +11,11 @@ Repositório: https://github.com/felipesande/cardapio-pizzaria (branch `main`)
 
 Site estático em HTML, CSS e JavaScript puro, sem frameworks, sem build e sem dependências. Para testar, basta abrir o `index.html` no navegador.
 
-- `index.html`: estrutura fixa da página (cabeçalho, carrinho, formulário do cliente com nome, endereço, forma de pagamento e observações, rodapé e barra "Ver pedido"). Os itens do cardápio **não** ficam escritos aqui.
-- `script.js`: lista `cardapio` com as categorias e os itens; a função `montarCardapio()` gera as seções do cardápio a partir dela e as insere antes do `#carrinho`. Também tem a lógica do carrinho (adicionar, remover uma unidade, total, barra fixa) e a montagem da mensagem enviada via `https://wa.me/`. O número da pizzaria fica na constante `TELEFONE_PIZZARIA`.
+- `index.html`: estrutura fixa da página (cabeçalho, carrinho, formulário do cliente com nome, endereço, forma de pagamento e observações, rodapé, barra "Ver pedido" e o `#aviso` de item adicionado). Os itens do cardápio **não** ficam escritos aqui.
+- `script.js`, nesta ordem:
+  - **Configurações:** a constante `TELEFONE_PIZZARIA` e a lista `cardapio`. É aqui que se muda o número e os itens.
+  - **Pedido:** a lista `carrinho` e as funções `formatarPreco()`, `calcularSubtotal()` e `calcularTotal()`. O total é calculado só em `calcularTotal()`, usada tanto no carrinho quanto na mensagem do WhatsApp; não some os itens em outro lugar.
+  - Montagem do cardápio (`escaparHtml()` e `montarCardapio()`), o aviso (`mostrarAviso()`), a lógica do carrinho (adicionar, remover uma unidade, barra fixa) e a montagem da mensagem enviada via `https://wa.me/`.
 - `style.css`: layout responsivo, pensado primeiro para celular.
 - `README.md`: descrição pública do projeto.
 
@@ -20,6 +23,7 @@ Site estático em HTML, CSS e JavaScript puro, sem frameworks, sem build e sem d
 
 - Textos da interface, nomes de variáveis e funções e comentários em português.
 - Preços formatados em reais com `toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })`.
+- Ao clicar em "Adicionar", `mostrarAviso()` exibe "Nome no pedido ✓" no topo da tela por 2 segundos. Há um único `#aviso`: cliques seguidos só trocam o texto e reiniciam a contagem. Ele fica no topo para não ser coberto pela barra "Ver pedido", que fica embaixo.
 
 ## Como mudar o cardápio
 

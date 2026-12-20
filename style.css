@@ -162,6 +162,34 @@ html {
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
 }
 
+/* Aviso "item adicionado": fica no topo da tela, longe da barra "Ver pedido" */
+#aviso {
+    position: fixed;
+    top: 16px;
+    left: 50%;
+    transform: translate(-50%, -8px);
+    width: max-content;
+    max-width: calc(100% - 32px);
+    background: rgba(43, 43, 43, 0.92);
+    color: white;
+    padding: 10px 18px;
+    border-radius: 999px;
+    font-size: 0.9rem;
+    text-align: center;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    z-index: 10;
+    transition: opacity 0.2s, transform 0.2s, visibility 0.2s;
+}
+
+#aviso.visivel {
+    opacity: 1;
+    visibility: visible;
+    transform: translate(-50%, 0);
+}
+
 /* Formulário do cliente */
 #dados-cliente {
     display: flex;

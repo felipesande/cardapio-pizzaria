@@ -1,3 +1,8 @@
+// ===== Configurações =====
+
+// Número da pizzaria: 55 (Brasil) + DDD + número, só dígitos
+const TELEFONE_PIZZARIA = '5511999999999';
+
 // Cardápio: cada categoria vira uma seção, e cada item vira um cartão.
 // Para mudar o cardápio, basta editar esta lista. O preço é um número em reais.
 const cardapio = [
@@ -25,12 +30,30 @@ const cardapio = [
     }
 ];
 
+// ===== Pedido =====
+
 // Lista de itens do pedido. Começa vazia.
 const carrinho = [];
 
 // Transforma 45 em "R$ 45,00"
 function formatarPreco(valor) {
     return valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+}
+
+// Preço de um item do carrinho vezes a quantidade
+function calcularSubtotal(item) {
+    return item.preco * item.quantidade;
+}
+
+// Soma de todos os itens do carrinho. Usada na tela e na mensagem do WhatsApp.
+function calcularTotal() {
+    let total = 0;
+
+    carrinho.forEach(function (item) {
+        total += calcularSubtotal(item);
+    });
+
+    return total;
 }
 
 // Troca os caracteres que têm significado em HTML (& < > " ') pelos seus
@@ -80,6 +103,22 @@ const totalEl = document.getElementById('total');
 const barra = document.getElementById('barra-carrinho');
 const qtdEl = document.getElementById('qtd');
 const totalBarra = document.getElementById('total-barra');
+const aviso = document.getElementById('aviso');
+
+// Guarda o temporizador do aviso, para reiniciar a contagem a cada clique
+let temporizadorAviso = null;
+
+// Mostra o aviso por 2 segundos. Se já estiver na tela, só troca o texto
+// e recomeça a contagem, em vez de criar outro aviso.
+function mostrarAviso(texto) {
+    aviso.textContent = texto;
+    aviso.classList.add('visivel');
+
+    clearTimeout(temporizadorAviso);
+    temporizadorAviso = setTimeout(function () {
+        aviso.classList.remove('visivel');
+    }, 2000);
+}
 
 // O que acontece ao clicar em cada botão "Adicionar"
 botoes.forEach(function (botao) {
@@ -99,6 +138,7 @@ botoes.forEach(function (botao) {
         }
 
         atualizarCarrinho();
+        mostrarAviso(`${nome} no pedido ✓`);
     });
 });
 
@@ -116,12 +156,11 @@ function removerItem(indice) {
 // Redesenha o carrinho na tela com base na lista
 function atualizarCarrinho() {
     lista.innerHTML = '';
-    let total = 0;
+    const total = calcularTotal();
     let quantidadeTotal = 0;
 
     carrinho.forEach(function (item, indice) {
-        const subtotal = item.preco * item.quantidade;
-        total += subtotal;
+        const subtotal = calcularSubtotal(item);
         quantidadeTotal += item.quantidade;
 
         const li = document.createElement('li');
@@ -155,9 +194,6 @@ function atualizarCarrinho() {
     }
 }
 
-// Número da pizzaria: 55 (Brasil) + DDD + número, só dígitos
-const TELEFONE_PIZZARIA = '5511999999999';
-
 const botaoEnviar = document.getElementById('enviar-pedido');
 
 botaoEnviar.addEventListener('click', function () {
@@ -179,15 +215,12 @@ botaoEnviar.addEventListener('click', function () {
 
     // Monta o texto da mensagem
     let mensagem = '*Novo pedido - Pizzaria Forno da Vila*\n\n';
-    let total = 0;
 
     carrinho.forEach(function (item) {
-        const subtotal = item.preco * item.quantidade;
-        total += subtotal;
-        mensagem += `${item.quantidade}x ${item.nome} - ${formatarPreco(subtotal)}\n`;
+        mensagem += `${item.quantidade}x ${item.nome} - ${formatarPreco(calcularSubtotal(item))}\n`;
     });
 
-    mensagem += `\n*Total: ${formatarPreco(total)}*\n\n`;
+    mensagem += `\n*Total: ${formatarPreco(calcularTotal())}*\n\n`;
     mensagem += `Nome: ${nomeCliente}\n`;
     mensagem += `Endereço: ${endereco}\n`;
     mensagem += `Pagamento: ${pagamento}`;

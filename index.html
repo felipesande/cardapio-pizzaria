@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pizzaria Forno da Vila</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header>
+        <h1>Pizzaria Forno da Vila</h1>
+        <p>Pizzas artesanais no forno a lenha</p>
+    </header>
+
+    <main>
+        <section>
+            <h2>Pizzas salgadas</h2>
+
+            <article class="item">
+                <div>
+                    <h3>Margherita</h3>
+                    <p>Molho de tomate, mussarela, tomate e manjericão fresco</p>
+                </div>
+                <span class="preco">R$ 45,00</span>
+                <button data-nome="Margherita" data-preco="45">Adicionar</button>
+            </article>
+
+            <article class="item">
+                <div>
+                    <h3>Calabresa</h3>
+                    <p>Molho de tomate, mussarela, calabresa e cebola</p>
+                </div>
+                <span class="preco">R$ 48,00</span>
+                <button data-nome="Calabresa" data-preco="48">Adicionar</button>
+            </article>
+
+            <article class="item">
+                <div>
+                    <h3>Portuguesa</h3>
+                    <p>Mussarela, presunto, ovo, cebola, ervilha e azeitona</p>
+                </div>
+                <span class="preco">R$ 52,00</span>
+                <button data-nome="Portuguesa" data-preco="52">Adicionar</button>
+            </article>
+
+            <article class="item">
+                <div>
+                    <h3>Frango com Catupiry</h3>
+                    <p>Molho de tomate, mussarela, frango e catupiry</p>
+                </div>
+                <span class="preco">R$ 56,00</span>
+                <button data-nome="Frango com Catupiry" data-preco="56">Adicionar</button>
+            </article>
+        </section>
+
+        <section>
+            <h2>Pizzas doces</h2>
+
+            <article class="item">
+                <div>
+                    <h3>Chocolate com morango</h3>
+                    <p>Chocolate ao leite e morangos frescos</p>
+                </div>
+                <span class="preco">R$ 50,00</span>
+                <button data-nome="Chocolate com morango" data-preco="50">Adicionar</button>
+            </article>
+        </section>
+
+        <section>
+            <h2>Bebidas</h2>
+
+            <article class="item">
+                <div>
+                    <h3>Refrigerante 2L</h3>
+                    <p>Coca-Cola, Guaraná ou Fanta</p>
+                </div>
+                <span class="preco">R$ 14,00</span>
+                <button data-nome="Refrigerante 2L" data-preco="14">Adicionar</button>
+            </article>
+
+            <article class="item">
+                <div>
+                    <h3>Suco Jarra</h3>
+                    <p>Manga, Morango ou Laranja</p>
+                </div>
+                <span class="preco">R$ 18,00</span>
+                <button data-nome="Suco Jarra" data-preco="18">Adicionar</button>
+            </article>
+        </section>
+
+        <section id="carrinho">
+            <h2>Seu pedido</h2>
+            <p id="carrinho-vazio">Seu carrinho está vazio.</p>
+            <ul id="lista-carrinho"></ul>
+            <p class="total">Total: <strong id="total">R$ 0,00</strong></p>
+            <div id="dados-cliente">
+                <label for="nome-cliente">Seu nome</label>
+                <input type="text" id="nome-cliente" placeholder="Ex.: João">
+
+                <label for="endereco">Endereço de entrega</label>
+                <input type="text" id="endereco" placeholder="Rua, número e bairro">
+
+                <label for="pagamento">Forma de pagamento</label>
+                <select id="pagamento">
+                    <option value="Pix">Pix</option>
+                    <option value="Cartão na entrega">Cartão na entrega</option>
+                    <option value="Dinheiro">Dinheiro</option>
+                </select>
+
+                <label for="observacoes">Observações (opcional)</label>
+                <textarea id="observacoes" placeholder="Ex.: sem cebola, troco para R$ 100"></textarea>
+
+                <button id="enviar-pedido">Enviar pedido pelo WhatsApp</button>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <p>Aberto de terça a domingo, das 18h às 23h</p>
+    </footer>
+
+    <a href="#carrinho" id="barra-carrinho">
+        Ver pedido (<span id="qtd">0</span>) · <span id="total-barra">R$ 0,00</span>
+    </a>
+
+    <script src="script.js"></script>
+</body>
+</html>

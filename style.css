@@ -1,0 +1,197 @@
+/* Zera os espaçamentos padrão do navegador */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background: #fdf6ec;
+    color: #2b2b2b;
+}
+
+/* Topo vermelho */
+header {
+    background: #b3261e;
+    color: white;
+    text-align: center;
+    padding: 40px 20px;
+}
+
+header p {
+    margin-top: 8px;
+}
+
+/* Conteúdo centralizado */
+main {
+    max-width: 700px;
+    margin: 0 auto;
+    padding: 20px;
+}
+
+section {
+    margin-bottom: 32px;
+}
+
+h2 {
+    color: #b3261e;
+    border-bottom: 2px solid #b3261e;
+    padding-bottom: 6px;
+    margin-bottom: 16px;
+}
+
+/* Cada item do cardápio cira um cartão */
+.item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: white;
+    padding: 16px;
+    border-radius: 12px;
+    margin-bottom: 12px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+}
+
+.item div {
+    flex: 1;
+}
+
+.item p {
+    font-size: 0.9rem;
+    color: #666;
+    margin-top: 4px;
+}
+
+.preco {
+    font-weight: bold;
+    white-space: nowrap;
+}
+
+button {
+    background: #2e7d32;
+    color: white;
+    border: none;
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #1b5e20;
+}
+
+footer {
+    text-align: center;
+    padding: 24px;
+    padding-bottom: 90px;
+    background: #2b2b2b;
+    color: white;
+}
+
+/* Ajustes para celular */
+@media (max-width: 500px) {
+    .item {
+        flex-wrap: wrap;
+    }
+
+    .item div {
+        flex-basis: 100%;
+    }
+}
+
+/* Rolagem suave ao clicar na barra */
+html {
+    scroll-behavior: smooth;
+}
+
+/* Carrinho */
+#carrinho {
+    background: white;
+    padding: 20px;
+    border-radius: 12px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+}
+
+#lista-carrinho {
+    list-style: none;
+}
+
+#lista-carrinho li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid #eee;
+}
+
+#lista-carrinho li span:first-child {
+    flex: 1;
+}
+
+.remover {
+    background: #b3261e;
+    padding: 4px 12px;
+}
+
+.remover:hover {
+    background: #8c1d17;
+}
+
+.total {
+    margin-top: 16px;
+    font-size: 1.2rem;
+    text-align: right;
+}
+
+/* Barra flutuante no rodapé da tela */
+#barra-carrinho {
+    display: none;
+    position: fixed;
+    bottom: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #2e7d32;
+    color: white;
+    padding: 14px 24px;
+    border-radius: 999px;
+    text-decoration: none;
+    font-weight: bold;
+    white-space: nowrap;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+}
+
+/* Formulário do cliente */
+#dados-cliente {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 24px;
+}
+
+#dados-cliente label {
+    font-weight: bold;
+    margin-top: 8px;
+}
+
+#dados-cliente input,
+#dados-cliente select,
+#dados-cliente textarea {
+    font-family: inherit;
+    font-size: 16px;
+    padding: 10px;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+}
+
+#dados-cliente textarea {
+    min-height: 70px;
+    resize: vertical;
+}
+
+#enviar-pedido {
+    margin-top: 16px;
+    padding: 14px;
+    font-size: 1rem;
+}

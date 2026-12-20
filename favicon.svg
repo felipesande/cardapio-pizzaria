@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Fatia de pizza: massa, borda e três rodelas de calabresa -->
+  <path d="M32 60 L6 12 Q32 -2 58 12 Z" fill="#f4c25b"/>
+  <path d="M6 12 Q32 -2 58 12 L54.5 18.5 Q32 6 9.5 18.5 Z" fill="#c8812f"/>
+  <circle cx="32" cy="25" r="5" fill="#b3261e"/>
+  <circle cx="23" cy="35" r="4" fill="#b3261e"/>
+  <circle cx="38" cy="41" r="4" fill="#b3261e"/>
+</svg>

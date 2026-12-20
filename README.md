@@ -78,7 +78,8 @@ Para testar o horário de funcionamento a qualquer hora, acrescente `?simular=AA
 - `index.html`: estrutura fixa da página (cabeçalho, carrinho, formulário e rodapé).
 - `script.js`: configurações, cardápio e toda a lógica (pedido, entrega, pagamento, horário e pedido salvo).
 - `style.css`: layout responsivo.
-- `imagens/`: fotos dos itens.
+- `imagens/`: fotos dos itens e a imagem de prévia do link (`previa-compartilhamento.jpg`, 1200×630).
+- `favicon.svg`, `favicon-32.png` e `apple-touch-icon.png`: ícone de pizza da aba e da tela inicial.
 - `capturas/`: as imagens deste README.
 
 ## Créditos das fotos

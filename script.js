@@ -15,14 +15,23 @@ const TAMANHOS = [
 // Tamanho que já vem selecionado no cartão
 const TAMANHO_PADRAO = 'M';
 
+// Preço da pizza meio a meio, no tamanho escolhido:
+// 'maior' = cobra o sabor mais caro (o mais comum em pizzarias)
+// 'media' = cobra a média dos dois sabores
+const REGRA_PRECO_MEIO_A_MEIO = 'maior';
+
 // Cardápio: cada categoria vira uma seção, e cada item vira um cartão.
 // Para mudar o cardápio, basta editar esta lista. Preços são números em reais.
 // - Item com tamanhos (pizzas): use "precos", com um preço por tamanho.
 // - Item sem tamanho (bebidas): use "preco", com um preço só.
 // "imagem" é opcional: caminho de uma foto WebP de 600x400 na pasta imagens.
+// "meioAMeio: true" na categoria cria, no topo dela, o cartão "Monte sua pizza
+// meio a meio", com os sabores daquela categoria (assim salgadas e doces não
+// se misturam).
 const cardapio = [
     {
         categoria: 'Pizzas salgadas',
+        meioAMeio: true,
         itens: [
             { nome: 'Margherita', descricao: 'Molho de tomate, mussarela, tomate e manjericão fresco', precos: { P: 36, M: 45, G: 56 }, imagem: 'imagens/margherita.webp' },
             { nome: 'Calabresa', descricao: 'Molho de tomate, mussarela, calabresa e cebola', precos: { P: 38, M: 48, G: 60 }, imagem: 'imagens/calabresa.webp' },
@@ -99,7 +108,47 @@ function criarChave(idItem, tamanho) {
     return `${idItem}|${tamanho || ''}`;
 }
 
+// Tamanhos que o meio a meio oferece: os que TODOS os sabores possíveis têm,
+// para qualquer combinação de sabores ter preço
+function tamanhosMeioAMeio(idsSabores) {
+    return TAMANHOS.filter(function (tamanho) {
+        return idsSabores.every(function (idItem) {
+            return itensPorId[idItem].precos[tamanho.nome] !== undefined;
+        });
+    });
+}
+
+// Preço da pizza meio a meio no tamanho escolhido, conforme REGRA_PRECO_MEIO_A_MEIO
+function precoMeioAMeio(idSabor1, idSabor2, tamanho) {
+    const preco1 = itensPorId[idSabor1].precos[tamanho];
+    const preco2 = itensPorId[idSabor2].precos[tamanho];
+
+    if (REGRA_PRECO_MEIO_A_MEIO === 'media') {
+        // Arredonda para centavos (ex.: média de 45 e 48 = 46,50)
+        return Math.round((preco1 + preco2) / 2 * 100) / 100;
+    }
+
+    return Math.max(preco1, preco2);
+}
+
+// Coloca os dois sabores na ordem em que aparecem no cardápio. Assim
+// Calabresa/Portuguesa e Portuguesa/Calabresa viram a mesma pizza.
+function ordenarSabores(idSabor1, idSabor2) {
+    const ordem = Object.keys(itensPorId);
+
+    return [idSabor1, idSabor2].sort(function (a, b) {
+        return ordem.indexOf(a) - ordem.indexOf(b);
+    });
+}
+
+// Identifica uma pizza meio a meio no carrinho, com os sabores já ordenados,
+// ex.: "meio:item-calabresa+item-portuguesa|G"
+function criarChaveMeioAMeio(idsOrdenados, tamanho) {
+    return `meio:${idsOrdenados[0]}+${idsOrdenados[1]}|${tamanho}`;
+}
+
 // Como o item aparece no carrinho, no aviso e no WhatsApp: "Calabresa (G)"
+// ou "Meio Calabresa / Meio Portuguesa (G)"
 function nomeNoPedido(itemDoCarrinho) {
     if (itemDoCarrinho.tamanho) {
         return `${itemDoCarrinho.nome} (${itemDoCarrinho.tamanho})`;
@@ -159,28 +208,79 @@ function criarId(texto, usados, prefixo) {
     return id;
 }
 
-// Botões P / M / G do cartão. São botões de opção (radio) de verdade, só com
-// outra aparência: leitores de tela anunciam "P 4 fatias, 1 de 3", e as setas
-// do teclado trocam o tamanho.
-function montarTamanhos(item, idItem) {
-    const inicial = tamanhoInicial(item);
+// Botões P / M / G de um cartão. São botões de opção (radio) de verdade, só
+// com outra aparência: leitores de tela anunciam "P 4 fatias, 1 de 3", e as
+// setas do teclado trocam o tamanho. "nomeDoGrupo" precisa ser único na página;
+// "legenda" é o que o leitor de tela fala antes das opções.
+function montarTamanhos(tamanhos, inicial, nomeDoGrupo, legenda) {
     let opcoes = '';
 
-    tamanhosDoItem(item).forEach(function (tamanho) {
+    tamanhos.forEach(function (tamanho) {
         const marcado = tamanho.nome === inicial ? ' checked' : '';
 
         opcoes += `
             <label>
-                <input type="radio" name="tamanho-${idItem}" value="${escaparHtml(tamanho.nome)}"${marcado}>
+                <input type="radio" name="${nomeDoGrupo}" value="${escaparHtml(tamanho.nome)}"${marcado}>
                 <span><strong>${escaparHtml(tamanho.nome)}</strong> <small>${escaparHtml(tamanho.descricao)}</small></span>
             </label>`;
     });
 
     return `
         <fieldset class="tamanhos">
-            <legend class="so-leitor-de-tela">Tamanho: ${escaparHtml(item.nome)}</legend>
+            <legend class="so-leitor-de-tela">${escaparHtml(legenda)}</legend>
             <div class="opcoes-tamanho">${opcoes}</div>
         </fieldset>`;
+}
+
+// O que aparece no lugar do preço do meio a meio enquanto faltam sabores.
+// O traço é só visual; o leitor de tela ouve a frase.
+const SEM_PRECO_MEIO_A_MEIO = '<span aria-hidden="true">—</span><span class="so-leitor-de-tela">Escolha os dois sabores para ver o preço</span>';
+
+// Cartão "Monte sua pizza meio a meio" de uma categoria. Os sabores são as
+// pizzas da categoria que têm tamanhos. Devolve '' se não houver ao menos 2.
+function montarCartaoMeioAMeio(idCategoria, idsDaCategoria) {
+    const sabores = idsDaCategoria.filter(function (idItem) {
+        return tamanhosDoItem(itensPorId[idItem]).length > 0;
+    });
+    const tamanhos = tamanhosMeioAMeio(sabores);
+
+    if (sabores.length < 2 || tamanhos.length === 0) {
+        return '';
+    }
+
+    const idCartao = `meio-${idCategoria}`;
+
+    const padrao = tamanhos.find(function (tamanho) {
+        return tamanho.nome === TAMANHO_PADRAO;
+    });
+    const inicial = (padrao || tamanhos[0]).nome;
+
+    let opcoes = '<option value="">Escolha um sabor</option>';
+    sabores.forEach(function (idItem) {
+        opcoes += `<option value="${idItem}">${escaparHtml(itensPorId[idItem].nome)}</option>`;
+    });
+
+    const regra = REGRA_PRECO_MEIO_A_MEIO === 'media'
+        ? 'o preço é a média dos dois sabores'
+        : 'vale o preço do sabor mais caro';
+
+    return `
+        <article class="item meio-a-meio" data-meio="${idCartao}">
+            <div class="item-texto">
+                <h3>Monte sua pizza meio a meio</h3>
+                <p>Escolha o tamanho e dois sabores diferentes; ${regra}.</p>
+            </div>
+            ${montarTamanhos(tamanhos, inicial, `tamanho-${idCartao}`, 'Tamanho da pizza meio a meio')}
+            <fieldset class="sabores">
+                <legend class="so-leitor-de-tela">Sabores da pizza meio a meio</legend>
+                <div class="opcoes-sabor">
+                    <label>1º sabor <select class="sabor">${opcoes}</select></label>
+                    <label>2º sabor <select class="sabor">${opcoes}</select></label>
+                </div>
+            </fieldset>
+            <span class="preco" aria-live="polite">${SEM_PRECO_MEIO_A_MEIO}</span>
+            <button type="button" class="adicionar">Adicionar</button>
+        </article>`;
 }
 
 // Monta as seções do cardápio e o menu de categorias a partir da lista
@@ -196,9 +296,19 @@ function montarCardapio() {
         links += `<a href="#${id}">${escaparHtml(secao.categoria)}</a>`;
         html += `<section id="${id}" class="categoria"><h2>${escaparHtml(secao.categoria)}</h2>`;
 
-        secao.itens.forEach(function (item) {
+        // Primeiro cria os ids dos itens (o cartão meio a meio precisa deles)
+        const idsDaCategoria = secao.itens.map(function (item) {
             const idItem = criarId(item.nome, idsItens, 'item-');
             itensPorId[idItem] = item;
+            return idItem;
+        });
+
+        if (secao.meioAMeio) {
+            html += montarCartaoMeioAMeio(id, idsDaCategoria);
+        }
+
+        secao.itens.forEach(function (item, indice) {
+            const idItem = idsDaCategoria[indice];
 
             // As classes com-foto e com-tamanhos escolhem o layout do cartão no CSS
             let classes = 'item';
@@ -218,7 +328,7 @@ function montarCardapio() {
             // anunciar o preço novo quando o tamanho muda.
             if (tamanhosDoItem(item).length > 0) {
                 classes += ' com-tamanhos';
-                tamanhos = montarTamanhos(item, idItem);
+                tamanhos = montarTamanhos(tamanhosDoItem(item), tamanhoInicial(item), `tamanho-${idItem}`, `Tamanho: ${item.nome}`);
                 anunciarPreco = ' aria-live="polite"';
             }
 
@@ -278,39 +388,99 @@ document.querySelectorAll('.item.com-tamanhos').forEach(function (cartao) {
     });
 });
 
+// Tamanho marcado num cartão (null para itens sem tamanho)
+function tamanhoMarcado(cartao) {
+    const marcado = cartao.querySelector('.tamanhos input:checked');
+    return marcado ? marcado.value : null;
+}
+
+// Cartão meio a meio: a cada troca de tamanho ou sabor, impede o mesmo sabor
+// nas duas listas e atualiza o preço
+function atualizarMeioAMeio(cartao) {
+    const listas = cartao.querySelectorAll('.sabor');
+
+    listas.forEach(function (lista, indice) {
+        const escolhidoNaOutra = listas[1 - indice].value;
+
+        lista.querySelectorAll('option').forEach(function (opcao) {
+            opcao.disabled = opcao.value !== '' && opcao.value === escolhidoNaOutra;
+        });
+    });
+
+    const preco = cartao.querySelector('.preco');
+
+    if (listas[0].value && listas[1].value) {
+        preco.textContent = formatarPreco(precoMeioAMeio(listas[0].value, listas[1].value, tamanhoMarcado(cartao)));
+    } else {
+        preco.innerHTML = SEM_PRECO_MEIO_A_MEIO;
+    }
+}
+
+document.querySelectorAll('.item.meio-a-meio').forEach(function (cartao) {
+    cartao.addEventListener('change', function () {
+        atualizarMeioAMeio(cartao);
+    });
+});
+
+// Põe um item no carrinho. Se já existe um com a mesma chave, só aumenta a
+// quantidade. Devolve o item do carrinho.
+function adicionarAoCarrinho(chave, nome, tamanho, preco) {
+    let itemDoCarrinho = carrinho.find(function (existente) {
+        return existente.chave === chave;
+    });
+
+    if (itemDoCarrinho) {
+        itemDoCarrinho.quantidade++;
+    } else {
+        itemDoCarrinho = { chave: chave, nome: nome, tamanho: tamanho, preco: preco, quantidade: 1 };
+        carrinho.push(itemDoCarrinho);
+    }
+
+    return itemDoCarrinho;
+}
+
+// "Adicionar" de um item comum: a mesma pizza em tamanhos diferentes vira
+// linhas separadas no carrinho
+function adicionarItem(cartao) {
+    const idItem = cartao.dataset.item;
+    const item = itensPorId[idItem];
+    const tamanho = tamanhoMarcado(cartao);
+
+    return adicionarAoCarrinho(criarChave(idItem, tamanho), item.nome, tamanho, precoDoItem(item, tamanho));
+}
+
+// "Adicionar" do meio a meio. Devolve null (e avisa) se faltar sabor.
+function adicionarMeioAMeio(cartao) {
+    const listas = cartao.querySelectorAll('.sabor');
+    const vazia = Array.from(listas).find(function (lista) {
+        return lista.value === '';
+    });
+
+    if (vazia) {
+        mostrarAviso('Escolha os dois sabores');
+        vazia.focus();
+        return null;
+    }
+
+    const tamanho = tamanhoMarcado(cartao);
+    const sabores = ordenarSabores(listas[0].value, listas[1].value);
+    const nome = `Meio ${itensPorId[sabores[0]].nome} / Meio ${itensPorId[sabores[1]].nome}`;
+
+    return adicionarAoCarrinho(criarChaveMeioAMeio(sabores, tamanho), nome, tamanho, precoMeioAMeio(sabores[0], sabores[1], tamanho));
+}
+
 // O que acontece ao clicar em cada botão "Adicionar"
 botoes.forEach(function (botao) {
     botao.addEventListener('click', function () {
         const cartao = botao.closest('.item');
-        const idItem = cartao.dataset.item;
-        const item = itensPorId[idItem];
-
-        // Tamanho marcado no cartão (null para itens sem tamanho)
-        const marcado = cartao.querySelector('.tamanhos input:checked');
-        const tamanho = marcado ? marcado.value : null;
-        const chave = criarChave(idItem, tamanho);
-
-        // Se o mesmo item, no mesmo tamanho, já está no carrinho, só aumenta
-        // a quantidade. Tamanhos diferentes viram linhas separadas.
-        let itemDoCarrinho = carrinho.find(function (existente) {
-            return existente.chave === chave;
-        });
+        const itemDoCarrinho = cartao.classList.contains('meio-a-meio')
+            ? adicionarMeioAMeio(cartao)
+            : adicionarItem(cartao);
 
         if (itemDoCarrinho) {
-            itemDoCarrinho.quantidade++;
-        } else {
-            itemDoCarrinho = {
-                chave: chave,
-                nome: item.nome,
-                tamanho: tamanho,
-                preco: precoDoItem(item, tamanho),
-                quantidade: 1
-            };
-            carrinho.push(itemDoCarrinho);
+            atualizarCarrinho();
+            mostrarAviso(`${nomeNoPedido(itemDoCarrinho)} no pedido ✓`);
         }
-
-        atualizarCarrinho();
-        mostrarAviso(`${nomeNoPedido(itemDoCarrinho)} no pedido ✓`);
     });
 });
 

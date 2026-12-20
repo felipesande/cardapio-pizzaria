@@ -200,6 +200,74 @@ footer {
     outline-offset: 2px;
 }
 
+/* Cartão "Monte sua pizza meio a meio": texto, tamanhos e sabores um embaixo
+   do outro; preço e botão à direita (no celular, embaixo de tudo) */
+.item.meio-a-meio {
+    grid-template-columns: 1fr auto auto;
+    grid-template-areas:
+        "texto preco botao"
+        "tamanhos preco botao"
+        "sabores preco botao";
+    border-left: 4px solid #b3261e;
+}
+
+/* Largura reservada para o preço: o botão não "pula" quando o traço (—)
+   vira um valor como R$ 65,00 */
+.meio-a-meio .preco {
+    min-width: 5.5em;
+    text-align: right;
+}
+
+.sabores {
+    grid-area: sabores;
+    border: 0;
+    padding: 0;
+    margin: 0;
+    min-width: 0;
+}
+
+.opcoes-sabor {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+
+.opcoes-sabor label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 0.85rem;
+    font-weight: bold;
+    min-width: 0;
+}
+
+/* Listas de sabores: 16px evita o zoom automático do iPhone, e 44px de
+   altura facilita o toque */
+.opcoes-sabor select {
+    width: 100%;
+    min-height: 44px;
+    padding: 8px 10px;
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: normal;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    background: white;
+    color: #2b2b2b;
+}
+
+.opcoes-sabor select:focus-visible {
+    outline: 3px solid #2b2b2b;
+    outline-offset: 2px;
+}
+
+/* Em celulares estreitos, um sabor embaixo do outro, para o nome caber inteiro */
+@media (max-width: 420px) {
+    .opcoes-sabor {
+        grid-template-columns: 1fr;
+    }
+}
+
 /* Texto que só leitores de tela leem (ex.: "Tamanho: Calabresa") */
 .so-leitor-de-tela {
     position: absolute;
@@ -243,6 +311,19 @@ footer {
             "foto texto"
             "tamanhos tamanhos"
             "preco botao";
+    }
+
+    .item.meio-a-meio {
+        grid-template-columns: auto 1fr;
+        grid-template-areas:
+            "texto texto"
+            "tamanhos tamanhos"
+            "sabores sabores"
+            "preco botao";
+    }
+
+    .meio-a-meio .preco {
+        text-align: left;
     }
 
     .item .adicionar {
